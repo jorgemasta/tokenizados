@@ -1,17 +1,217 @@
 ---
+import Layout from "../layouts/Layout.astro";
+import SubscribeLinks from "../components/SubscribeLinks.astro";
+import { loadShow } from "../lib/itunes";
+import { loadEpisodes, formatPubDate } from "../lib/rss";
 
+const show = await loadShow();
+const episodes = await loadEpisodes();
+
+const brand = "Tokenizados";
+const subtitle = "Noticias de IA desde Canarias";
+const fullTitle = show?.collectionName ?? `${brand} — ${subtitle}`;
+const description =
+  "Podcast en español sobre noticias e ideas de inteligencia artificial, grabado desde las Islas Canarias.";
+
+const coverUrl = "/cover.jpg";
+const applePageUrl =
+  "https://podcasts.apple.com/es/podcast/tokenizados-noticias-de-ia-desde-canarias/id1895926027";
+
+const latest = episodes[0] ?? null;
+const previous = episodes.slice(1, 6);
+
+const year = new Date().getFullYear();
 ---
 
-<html lang="en">
-	<head>
-		<meta charset="utf-8" />
-		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-		<link rel="icon" href="/favicon.ico" />
-		<meta name="viewport" content="width=device-width" />
-		<meta name="generator" content={Astro.generator} />
-		<title>Astro</title>
-	</head>
-	<body>
-		<h1>Astro</h1>
-	</body>
-</html>
+<Layout title={fullTitle} description={description}>
+  <main class="mx-auto max-w-6xl px-6 py-16 sm:py-24">
+    <section class="grid items-center gap-12 md:grid-cols-2 md:gap-16">
+      <div class="order-2 md:order-1">
+        <p class="font-mono text-xs uppercase tracking-[0.2em] text-emerald-400">
+          // Podcast
+        </p>
+        <h1 class="mt-3 font-mono text-4xl font-semibold tracking-tight text-zinc-50 sm:text-5xl">
+          {brand}
+        </h1>
+        <p class="mt-4 text-lg text-zinc-300">{subtitle}</p>
+        <p class="mt-3 max-w-prose text-sm leading-relaxed text-zinc-400">
+          Conversaciones, novedades y análisis sobre inteligencia artificial,
+          grabadas desde el archipiélago canario. Cada semana, lo que importa
+          en IA — en español.
+        </p>
+        <div class="mt-8">
+          <SubscribeLinks variant="primary" />
+        </div>
+      </div>
+
+      <div class="order-1 md:order-2">
+        <div class="relative mx-auto w-full max-w-[500px]">
+          <img
+            src={coverUrl}
+            alt={`Carátula del podcast ${brand}`}
+            width="500"
+            height="500"
+            loading="eager"
+            fetchpriority="high"
+            decoding="async"
+            class="aspect-square w-full rounded-2xl object-cover shadow-glow ring-1 ring-white/10"
+          />
+        </div>
+      </div>
+    </section>
+
+    <section class="mt-20 sm:mt-28">
+      <p class="font-mono text-xs uppercase tracking-[0.2em] text-emerald-400">
+        // Último episodio
+      </p>
+      <h2 class="mt-2 font-mono text-2xl font-semibold tracking-tight text-zinc-50">
+        Escucha el más reciente
+      </h2>
+
+      {
+        latest ? (
+          <article class="mt-6 rounded-2xl bg-zinc-900/40 p-6 ring-1 ring-white/5 sm:p-8">
+            <div class="flex flex-col gap-6 sm:flex-row sm:items-start sm:gap-8">
+              <img
+                src={coverUrl}
+                alt=""
+                aria-hidden="true"
+                width="160"
+                height="160"
+                loading="lazy"
+                decoding="async"
+                class="aspect-square w-32 shrink-0 self-center rounded-xl object-cover ring-1 ring-white/10 sm:w-40 sm:self-start"
+              />
+              <div class="min-w-0 flex-1">
+                <div class="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-xs uppercase tracking-[0.15em] text-zinc-500">
+                  {latest.number != null && (
+                    <span class="text-emerald-400">Episodio #{latest.number}</span>
+                  )}
+                  <span>{formatPubDate(latest.pubDate)}</span>
+                  {latest.durationLabel && <span>{latest.durationLabel}</span>}
+                </div>
+                <h3 class="mt-3 font-mono text-xl font-semibold leading-snug text-zinc-50">
+                  {latest.title}
+                </h3>
+                <p class="mt-3 line-clamp-3 text-sm leading-relaxed text-zinc-400">
+                  {latest.descriptionText}
+                </p>
+                <audio
+                  controls
+                  preload="none"
+                  src={latest.audioUrl}
+                  class="mt-5 w-full"
+                  aria-label={`Reproducir ${latest.title}`}
+                ></audio>
+              </div>
+            </div>
+          </article>
+        ) : (
+          <div class="mt-6 rounded-2xl bg-zinc-900/40 p-8 text-center ring-1 ring-white/5">
+            <p class="text-sm text-zinc-400">
+              No se han podido cargar los episodios en este momento.
+            </p>
+            <a
+              href={applePageUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="mt-4 inline-flex items-center gap-2 text-sm text-emerald-300 underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950"
+            >
+              Escuchar en Apple Podcasts ↗
+            </a>
+          </div>
+        )
+      }
+
+      {
+        previous.length > 0 && (
+          <div class="mt-12">
+            <p class="font-mono text-xs uppercase tracking-[0.2em] text-emerald-400">
+              // Episodios anteriores
+            </p>
+            <ul class="mt-4 divide-y divide-white/5 rounded-2xl bg-zinc-900/40 ring-1 ring-white/5">
+              {previous.map((ep) => (
+                <li>
+                  <details class="group">
+                    <summary class="flex cursor-pointer list-none items-center gap-4 px-5 py-4 transition-colors hover:bg-white/[0.02] focus-visible:bg-white/[0.02] focus-visible:outline-none">
+                      <span class="font-mono text-xs text-zinc-500 tabular-nums">
+                        {ep.number != null ? `#${String(ep.number).padStart(2, "0")}` : "—"}
+                      </span>
+                      <span class="min-w-0 flex-1 truncate text-sm text-zinc-200 group-open:text-zinc-50">
+                        {ep.title}
+                      </span>
+                      <span class="hidden font-mono text-xs text-zinc-500 sm:inline">
+                        {ep.durationLabel}
+                      </span>
+                      <svg
+                        class="h-4 w-4 shrink-0 text-zinc-500 transition-transform group-open:rotate-90"
+                        viewBox="0 0 20 20"
+                        fill="currentColor"
+                        aria-hidden="true"
+                      >
+                        <path
+                          fill-rule="evenodd"
+                          d="M7.21 14.77a.75.75 0 01.02-1.06L11.168 10 7.23 6.29a.75.75 0 111.04-1.08l4.5 4.25a.75.75 0 010 1.08l-4.5 4.25a.75.75 0 01-1.06-.02z"
+                          clip-rule="evenodd"
+                        />
+                      </svg>
+                    </summary>
+                    <div class="px-5 pb-5 pt-1">
+                      <p class="font-mono text-xs uppercase tracking-[0.15em] text-zinc-500">
+                        {formatPubDate(ep.pubDate)}
+                      </p>
+                      <p class="mt-3 line-clamp-4 text-sm leading-relaxed text-zinc-400">
+                        {ep.descriptionText}
+                      </p>
+                      <audio
+                        controls
+                        preload="none"
+                        src={ep.audioUrl}
+                        class="mt-4 w-full"
+                        aria-label={`Reproducir ${ep.title}`}
+                      ></audio>
+                    </div>
+                  </details>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )
+      }
+
+      <div class="mt-10 flex justify-center">
+        <SubscribeLinks variant="compact" />
+      </div>
+    </section>
+
+    <section class="mt-20 sm:mt-28">
+      <p class="font-mono text-xs uppercase tracking-[0.2em] text-emerald-400">
+        // Sobre el podcast
+      </p>
+      <h2 class="mt-2 font-mono text-2xl font-semibold tracking-tight text-zinc-50">
+        Qué es Tokenizados
+      </h2>
+      <div class="mt-6 max-w-prose space-y-4 text-zinc-300">
+        <p>
+          Tokenizados es un podcast en español sobre inteligencia artificial,
+          producido desde las Islas Canarias. Cada episodio recoge las noticias,
+          herramientas y debates más relevantes de la semana en IA, con una
+          mirada práctica y sin humo.
+        </p>
+        <p>
+          Si trabajas en producto, ingeniería o diseño y quieres mantenerte al
+          día sin tener que leer cien hilos al día, este es tu sitio.
+        </p>
+      </div>
+    </section>
+
+    <footer
+      class="mt-24 flex flex-col items-center justify-between gap-6 border-t border-white/5 pt-8 sm:flex-row sm:gap-4"
+    >
+      <p class="font-mono text-xs text-zinc-500">
+        © {year} Tokenizados · Hecho desde Canarias
+      </p>
+      <SubscribeLinks variant="footer" />
+    </footer>
+  </main>
+</Layout>
