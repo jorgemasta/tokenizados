@@ -1,0 +1,43 @@
+---
+import Layout from "../layouts/Layout.astro";
+import TalentMap from "../components/TalentMap.astro";
+
+const title = "Radar de Talento IA — Tokenizados";
+const description =
+  "Mapa interactivo de figuras clave de la inteligencia artificial: dónde nacieron, por qué empresas pasaron y dónde trabajan ahora. Snapshot verificado en 2026.";
+---
+
+<Layout title={title} description={description}>
+  <main class="mx-auto max-w-6xl px-6 py-16 sm:py-24">
+    <section>
+      <p class="font-mono text-xs uppercase tracking-[0.2em] text-emerald-400">
+        // Radar
+      </p>
+      <h1 class="mt-3 font-mono text-4xl font-semibold tracking-tight text-zinc-50 sm:text-5xl">
+        Radar de Talento IA
+      </h1>
+      <p class="mt-4 max-w-prose text-lg text-zinc-300">
+        Dónde nace, se forma y se concentra el talento que define la IA moderna.
+      </p>
+      <p class="mt-3 max-w-prose text-sm leading-relaxed text-zinc-400">
+        Selecciona un perfil de la lista o un marcador del mapa para ver su
+        trayectoria: nacimiento, empresas e instituciones por las que ha pasado,
+        y dónde trabaja hoy. Cada perfil incluye fuentes verificables y fecha
+        de última comprobación.
+      </p>
+    </section>
+
+    <TalentMap />
+
+    <footer class="mt-16 border-t border-white/5 pt-8">
+      <p class="font-mono text-xs text-zinc-500">
+        Snapshot editorial · Mapa © OpenStreetMap contributors · Tiles © CARTO ·
+        <a
+          href="/"
+          class="text-emerald-300 underline-offset-4 hover:underline"
+          >Volver al podcast ↗</a
+        >
+      </p>
+    </footer>
+  </main>
+</Layout>

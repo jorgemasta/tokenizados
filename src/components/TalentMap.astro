@@ -1,0 +1,163 @@
+---
+import { talents } from "../data/talent";
+
+const uniqueCountries = new Set<string>();
+const uniqueOrgs = new Set<string>();
+let latestVerified = "";
+for (const t of talents) {
+  if (t.birth?.city) uniqueCountries.add(t.birth.city.country);
+  else if (t.birth?.country) uniqueCountries.add(t.birth.country);
+  uniqueCountries.add(t.current.city.country);
+  uniqueOrgs.add(t.current.organization);
+  for (const p of t.previous) uniqueOrgs.add(p.organization);
+  if (t.lastVerified > latestVerified) latestVerified = t.lastVerified;
+}
+---
+
+<section class="mt-10">
+  <p class="font-mono text-xs uppercase tracking-[0.2em] text-emerald-400">// Stats</p>
+  <p class="mt-2 font-mono text-xs text-zinc-400">
+    {talents.length} perfiles · {uniqueCountries.size} países origen/destino · {uniqueOrgs.size} instituciones · verificado {latestVerified}
+  </p>
+</section>
+
+<section class="mt-6 grid gap-6 lg:grid-cols-[280px_minmax(0,1fr)]">
+  <aside class="order-2 lg:order-1">
+    <div class="flex items-center justify-between gap-3">
+      <p class="font-mono text-[10px] uppercase tracking-[0.2em] text-emerald-400">// Perfiles</p>
+      <button
+        id="talent-clear"
+        type="button"
+        class="is-muted font-mono text-[10px] uppercase tracking-[0.15em] text-zinc-400 transition-colors hover:text-emerald-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950"
+      >
+        Limpiar
+      </button>
+    </div>
+    <ul
+      id="talent-list"
+      class="mt-3 max-h-[55vh] overflow-y-auto rounded-2xl bg-zinc-900/40 ring-1 ring-white/5 lg:max-h-[60vh]"
+      role="list"
+    >
+      {
+        talents.map((t) => (
+          <li class="border-b border-white/[0.04] last:border-b-0">
+            <button
+              type="button"
+              data-talent-id={t.id}
+              aria-pressed="false"
+              class="talent-item flex w-full flex-col items-start gap-1 px-4 py-3 text-left transition-colors hover:bg-white/[0.03] focus-visible:bg-white/[0.04] focus-visible:outline-none"
+            >
+              <span class="text-sm font-medium text-zinc-100">{t.name}</span>
+              <span class="font-mono text-[10px] uppercase tracking-[0.15em] text-zinc-500">
+                {t.current.organization} · {t.current.city.name}
+              </span>
+            </button>
+          </li>
+        ))
+      }
+    </ul>
+  </aside>
+
+  <div class="order-1 lg:order-2">
+    <div
+      id="talent-map"
+      class="h-[55vh] w-full overflow-hidden rounded-2xl ring-1 ring-white/5 sm:h-[60vh] lg:h-[68vh]"
+      aria-label="Mapa interactivo de talento IA"
+      role="region"
+    ></div>
+  </div>
+</section>
+
+<section class="mt-6">
+  <div class="flex items-center justify-between gap-3">
+    <p class="font-mono text-[10px] uppercase tracking-[0.2em] text-emerald-400">
+      // Perfil seleccionado
+    </p>
+    <button
+      id="talent-share"
+      type="button"
+      class="font-mono text-[10px] uppercase tracking-[0.15em] text-emerald-300 transition-colors hover:text-emerald-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950"
+    >
+      Copiar enlace
+    </button>
+  </div>
+  <div
+    id="talent-detail"
+    class="mt-3 rounded-2xl bg-zinc-900/40 p-6 ring-1 ring-white/5 sm:p-8"
+    aria-live="polite"
+  >
+    <p class="text-sm text-zinc-400">
+      Selecciona un perfil para ver su trayectoria. O comparte
+      <code class="font-mono text-emerald-300">/radar-ia?id=&lt;slug&gt;</code>
+      para enlazar directamente a uno.
+    </p>
+  </div>
+</section>
+
+<script>
+  import { initTalentMap } from "../lib/talent-map";
+  import { talents } from "../data/talent";
+
+  initTalentMap({
+    talents,
+    containerId: "talent-map",
+    listId: "talent-list",
+    detailId: "talent-detail",
+    clearBtnId: "talent-clear",
+    shareBtnId: "talent-share",
+    defaultId: "demis-hassabis",
+  });
+</script>
+
+<style is:global>
+  /* Leaflet overrides for zinc-950 dark theme */
+  .leaflet-container {
+    background: #09090b;
+    font-family: inherit;
+  }
+  .leaflet-control-attribution {
+    background: rgba(24, 24, 27, 0.7);
+    color: #71717a;
+    font-family: ui-monospace, "JetBrains Mono", monospace;
+    font-size: 10px;
+    padding: 2px 6px;
+  }
+  .leaflet-control-attribution a {
+    color: #a1a1aa;
+  }
+  .leaflet-control-attribution a:hover {
+    color: #34d399;
+  }
+  .leaflet-bar {
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: #18181b;
+    box-shadow: none;
+  }
+  .leaflet-bar a {
+    background: #18181b;
+    color: #d4d4d8;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  }
+  .leaflet-bar a:hover {
+    background: #27272a;
+    color: #6ee7b7;
+  }
+  .leaflet-bar a:last-child {
+    border-bottom: none;
+  }
+
+  /* Selected list item */
+  .talent-item.is-selected {
+    background: rgba(52, 211, 153, 0.08);
+    border-left: 2px solid #34d399;
+    padding-left: calc(1rem - 2px);
+  }
+  .talent-item.is-selected span:first-child {
+    color: #6ee7b7;
+  }
+
+  /* Muted (no selection) variants */
+  .is-muted {
+    opacity: 0.55;
+  }
+</style>
