@@ -14,7 +14,14 @@ type InitOptions = {
 
 const EMERALD = "#34d399";
 const EMERALD_BRIGHT = "#6ee7b7";
+const AMBER = "#fbbf24";
+const AMBER_BRIGHT = "#fcd34d";
 const DIM_OPACITY = 0.25;
+
+const COLOR_FOR_KIND: Record<MarkerKind, { base: string; bright: string }> = {
+  birth: { base: AMBER, bright: AMBER_BRIGHT },
+  current: { base: EMERALD, bright: EMERALD_BRIGHT },
+};
 
 const JITTER_RADIUS_DEG = 0.18;
 const TILE_ERROR_THRESHOLD = 3;
@@ -80,20 +87,21 @@ export function initTalentMap(opts: InitOptions): void {
       lat += JITTER_RADIUS_DEG * Math.sin(angle);
       lon += JITTER_RADIUS_DEG * Math.cos(angle);
     }
+    const palette = COLOR_FOR_KIND[kind];
     const baseStyle: L.CircleMarkerOptions =
       kind === "current"
         ? {
             radius: 7,
-            color: EMERALD,
+            color: palette.base,
             weight: 2,
-            fillColor: EMERALD,
+            fillColor: palette.base,
             fillOpacity: 0.85,
             opacity: 1,
           }
         : {
             radius: 6,
-            color: EMERALD,
-            weight: 2,
+            color: palette.base,
+            weight: 2.5,
             fillColor: "transparent",
             fillOpacity: 0,
             opacity: 1,
@@ -144,10 +152,11 @@ export function initTalentMap(opts: InitOptions): void {
     for (const entry of markerEntries) {
       const isSelected = entry.talent.id === id;
       if (isSelected) {
+        const palette = COLOR_FOR_KIND[entry.kind];
         entry.marker.setStyle({
           ...entry.baseStyle,
           radius: (entry.baseStyle.radius ?? 7) + 2,
-          color: EMERALD_BRIGHT,
+          color: palette.bright,
           weight: 3,
           opacity: 1,
           fillOpacity:
