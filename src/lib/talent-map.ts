@@ -138,13 +138,20 @@ export function initTalentMap(opts: InitOptions): void {
     }
     selectedId = id;
 
-    // Update list items
+    // Update list items + scroll selected into view (horizontal rail)
     if (listEl) {
       const buttons = listEl.querySelectorAll<HTMLButtonElement>("button[data-talent-id]");
       buttons.forEach((btn) => {
         const isSelected = btn.dataset.talentId === id;
         btn.setAttribute("aria-pressed", isSelected ? "true" : "false");
         btn.classList.toggle("is-selected", isSelected);
+        if (isSelected) {
+          btn.scrollIntoView({
+            behavior: reduceMotion ? "auto" : "smooth",
+            block: "nearest",
+            inline: "center",
+          });
+        }
       });
     }
 

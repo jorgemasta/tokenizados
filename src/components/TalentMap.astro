@@ -33,46 +33,47 @@ for (const t of talents) {
   </div>
 </section>
 
-<section
-  class="mt-6 grid gap-6 lg:grid-cols-[220px_minmax(0,1fr)_340px] lg:items-start"
->
-  <aside class="order-2 lg:order-1">
-    <div class="flex items-center justify-between gap-3">
-      <p class="font-mono text-[10px] uppercase tracking-[0.2em] text-emerald-400">// Perfiles</p>
-      <button
-        id="talent-clear"
-        type="button"
-        class="is-muted font-mono text-[10px] uppercase tracking-[0.15em] text-zinc-400 transition-colors hover:text-emerald-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950"
-      >
-        Limpiar
-      </button>
-    </div>
-    <ul
-      id="talent-list"
-      class="mt-3 max-h-[40vh] overflow-y-auto rounded-2xl bg-zinc-900/40 ring-1 ring-white/5 lg:max-h-[68vh]"
-      role="list"
+<section class="mt-6">
+  <div class="flex items-center justify-between gap-3">
+    <p class="font-mono text-[10px] uppercase tracking-[0.2em] text-emerald-400">// Perfiles</p>
+    <button
+      id="talent-clear"
+      type="button"
+      class="is-muted font-mono text-[10px] uppercase tracking-[0.15em] text-zinc-400 transition-colors hover:text-emerald-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950"
     >
-      {
-        talents.map((t) => (
-          <li class="border-b border-white/[0.04] last:border-b-0">
-            <button
-              type="button"
-              data-talent-id={t.id}
-              aria-pressed="false"
-              class="talent-item flex w-full flex-col items-start gap-1 px-4 py-3 text-left transition-colors hover:bg-white/[0.03] focus-visible:bg-white/[0.04] focus-visible:outline-none"
-            >
-              <span class="text-sm font-medium text-zinc-100">{t.name}</span>
-              <span class="font-mono text-[10px] uppercase tracking-[0.15em] text-zinc-500">
-                {t.current.organization} · {t.current.city.name}
-              </span>
-            </button>
-          </li>
-        ))
-      }
-    </ul>
-  </aside>
+      Limpiar
+    </button>
+  </div>
+  <ul
+    id="talent-list"
+    class="talent-rail mt-3 flex snap-x snap-mandatory gap-3 overflow-x-auto rounded-2xl bg-zinc-900/40 p-3 ring-1 ring-white/5"
+    role="list"
+    aria-label="Lista de perfiles de IA"
+  >
+    {
+      talents.map((t) => (
+        <li class="shrink-0 snap-start">
+          <button
+            type="button"
+            data-talent-id={t.id}
+            aria-pressed="false"
+            class="talent-item flex h-full w-[200px] flex-col items-start gap-1 rounded-xl px-4 py-3 text-left transition-colors hover:bg-white/[0.04] focus-visible:bg-white/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+          >
+            <span class="line-clamp-1 text-sm font-medium text-zinc-100">{t.name}</span>
+            <span class="line-clamp-2 font-mono text-[10px] uppercase tracking-[0.15em] text-zinc-500">
+              {t.current.organization} · {t.current.city.name}
+            </span>
+          </button>
+        </li>
+      ))
+    }
+  </ul>
+</section>
 
-  <div class="order-1 lg:order-2">
+<section
+  class="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start"
+>
+  <div class="order-1">
     <div
       id="talent-map"
       class="h-[55vh] w-full overflow-hidden rounded-2xl ring-1 ring-white/5 sm:h-[60vh] lg:h-[68vh]"
@@ -81,7 +82,7 @@ for (const t of talents) {
     ></div>
   </div>
 
-  <div class="order-3">
+  <div class="order-2">
     <div class="flex items-center justify-between gap-3">
       <p class="font-mono text-[10px] uppercase tracking-[0.2em] text-emerald-400">
         // Perfil seleccionado
@@ -160,14 +161,32 @@ for (const t of talents) {
     border-bottom: none;
   }
 
-  /* Selected list item */
+  /* Selected list item (horizontal rail pill) */
   .talent-item.is-selected {
-    background: rgba(52, 211, 153, 0.08);
-    border-left: 2px solid #34d399;
-    padding-left: calc(1rem - 2px);
+    background: rgba(52, 211, 153, 0.1);
+    box-shadow: inset 0 0 0 1px #34d399;
   }
   .talent-item.is-selected span:first-child {
     color: #6ee7b7;
+  }
+
+  /* Horizontal scroll rail */
+  .talent-rail {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.1) transparent;
+  }
+  .talent-rail::-webkit-scrollbar {
+    height: 8px;
+  }
+  .talent-rail::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .talent-rail::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.08);
+    border-radius: 4px;
+  }
+  .talent-rail::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.15);
   }
 
   /* Muted (no selection) variants */
