@@ -1,29 +1,17 @@
 ---
 import { talents } from "../data/talent";
-
-const uniqueCountries = new Set<string>();
-const uniqueOrgs = new Set<string>();
-let latestVerified = "";
-for (const t of talents) {
-  if (t.birth?.city) uniqueCountries.add(t.birth.city.country);
-  else if (t.birth?.country) uniqueCountries.add(t.birth.country);
-  uniqueCountries.add(t.current.city.country);
-  uniqueOrgs.add(t.current.organization);
-  for (const p of t.previous) uniqueOrgs.add(p.organization);
-  if (t.lastVerified > latestVerified) latestVerified = t.lastVerified;
-}
 ---
 
-<section class="relative w-full flex-1">
+<section class="relative h-dvh w-screen overflow-hidden">
   {/* Full-bleed map */}
   <div
     id="talent-map"
-    class="h-[calc(100dvh-240px)] min-h-[520px] w-full"
+    class="h-full w-full"
     aria-label="Mapa interactivo de talento IA"
     role="region"
   ></div>
 
-  {/* Floating overlays — pointer-events-none so empty zones pass through */}
+  {/* Floating overlays */}
   <div class="pointer-events-none absolute inset-0 z-[1000]">
     {/* Top-center rail of profile pills */}
     <div class="absolute inset-x-0 top-3 flex justify-center px-3 sm:top-4 sm:px-4">
@@ -53,8 +41,8 @@ for (const t of talents) {
       </ul>
     </div>
 
-    {/* Top-right legend + stats */}
-    <div class="absolute right-3 top-20 flex flex-col items-end gap-2 sm:right-4 sm:top-4">
+    {/* Top-right legend */}
+    <div class="absolute right-3 top-20 sm:right-4 sm:top-4">
       <div
         class="pointer-events-auto flex items-center gap-3 rounded-full bg-zinc-950/80 px-3 py-1.5 font-mono text-[10px] text-zinc-300 shadow-lg ring-1 ring-white/10 backdrop-blur-md"
       >
@@ -72,41 +60,59 @@ for (const t of talents) {
           Actualidad
         </span>
       </div>
-      <p
-        class="pointer-events-auto hidden rounded-full bg-zinc-950/70 px-3 py-1 font-mono text-[10px] text-zinc-400 ring-1 ring-white/5 backdrop-blur-md sm:block"
-      >
-        {talents.length} perfiles · {uniqueCountries.size} países · {uniqueOrgs.size} instituciones · verificado {latestVerified}
-      </p>
     </div>
 
-    {/* Floating detail card */}
-    <div
-      id="talent-detail-wrap"
-      class="pointer-events-none absolute inset-x-3 bottom-3 sm:inset-x-auto sm:bottom-4 sm:left-4 sm:top-20 sm:w-[360px]"
-    >
-      <div
-        class="pointer-events-auto flex max-h-[55vh] flex-col overflow-hidden rounded-2xl bg-zinc-950/85 shadow-2xl ring-1 ring-white/10 backdrop-blur-md sm:max-h-[calc(100%-1rem)]"
+    {/* Sidebar — intro by default, swaps to detail when a profile is selected */}
+    <div id="talent-sidebar" class="sidebar-open">
+      <aside
+        class="sidebar-panel pointer-events-auto absolute bottom-4 left-4 top-20 flex w-[360px] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-2xl bg-zinc-950/85 shadow-2xl ring-1 ring-white/10 backdrop-blur-md transition-transform duration-300 ease-out sm:top-16"
       >
         <header
-          class="flex items-center justify-between gap-3 border-b border-white/5 px-4 py-2"
+          class="flex items-center justify-between gap-2 border-b border-white/5 px-3 py-2"
         >
-          <p class="font-mono text-[10px] uppercase tracking-[0.2em] text-emerald-400">
-            // Perfil
-          </p>
+          <div class="flex items-center gap-2">
+            <button
+              id="talent-clear"
+              type="button"
+              title="Volver a la vista general"
+              aria-label="Volver a la vista general"
+              class="sidebar-back-btn hidden rounded-md p-1.5 text-zinc-400 transition-colors hover:bg-white/5 hover:text-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+            >
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 14 14"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.5"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M8.5 2.5L4 7l4.5 4.5"></path>
+              </svg>
+            </button>
+            <p
+              id="sidebar-eyebrow"
+              class="font-mono text-[10px] uppercase tracking-[0.2em] text-emerald-400"
+            >
+              // Radar
+            </p>
+          </div>
           <div class="flex items-center gap-1">
             <button
               id="talent-share"
               type="button"
               title="Copiar enlace al perfil"
-              class="rounded-md px-2 py-1 font-mono text-[10px] uppercase tracking-[0.15em] text-emerald-300 transition-colors hover:bg-white/5 hover:text-emerald-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+              class="sidebar-share-btn hidden rounded-md px-2 py-1 font-mono text-[10px] uppercase tracking-[0.15em] text-emerald-300 transition-colors hover:bg-white/5 hover:text-emerald-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
             >
-              Copiar enlace
+              Copiar
             </button>
             <button
-              id="talent-clear"
+              id="sidebar-collapse"
               type="button"
-              title="Cerrar perfil"
-              aria-label="Cerrar perfil"
+              title="Ocultar panel"
+              aria-label="Ocultar panel"
               class="rounded-md p-1.5 text-zinc-400 transition-colors hover:bg-white/5 hover:text-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
             >
               <svg
@@ -117,23 +123,46 @@ for (const t of talents) {
                 stroke="currentColor"
                 stroke-width="1.5"
                 stroke-linecap="round"
+                stroke-linejoin="round"
                 aria-hidden="true"
               >
-                <path d="M2 2l10 10M12 2L2 12"></path>
+                <path d="M9 2.5L4.5 7L9 11.5"></path>
               </svg>
             </button>
           </div>
         </header>
         <div
           id="talent-detail"
-          class="overflow-y-auto px-4 py-4"
+          class="flex-1 overflow-y-auto px-4 py-4"
           aria-live="polite"
         >
-          <p class="text-sm text-zinc-400">
-            Selecciona un perfil para ver su trayectoria.
-          </p>
+          {/* Filled client-side by initTalentMap (intro by default) */}
         </div>
-      </div>
+      </aside>
+
+      {/* Re-open tab — visible only when sidebar is collapsed */}
+      <button
+        id="sidebar-expand"
+        type="button"
+        title="Mostrar panel"
+        aria-label="Mostrar panel"
+        class="sidebar-expand-btn pointer-events-auto absolute left-4 top-20 hidden items-center justify-center rounded-xl bg-zinc-950/85 p-2 shadow-2xl ring-1 ring-white/10 backdrop-blur-md transition-colors hover:bg-zinc-900/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 sm:top-16"
+      >
+        <svg
+          width="14"
+          height="14"
+          viewBox="0 0 14 14"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.5"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          class="text-zinc-300"
+          aria-hidden="true"
+        >
+          <path d="M5 2.5L9.5 7L5 11.5"></path>
+        </svg>
+      </button>
     </div>
   </div>
 </section>
@@ -147,10 +176,12 @@ for (const t of talents) {
     containerId: "talent-map",
     listId: "talent-list",
     detailId: "talent-detail",
-    detailWrapId: "talent-detail-wrap",
-    clearBtnId: "talent-clear",
+    eyebrowId: "sidebar-eyebrow",
+    backBtnId: "talent-clear",
     shareBtnId: "talent-share",
-    defaultId: "demis-hassabis",
+    collapseBtnId: "sidebar-collapse",
+    expandBtnId: "sidebar-expand",
+    sidebarId: "talent-sidebar",
   });
 </script>
 
@@ -221,8 +252,11 @@ for (const t of talents) {
     background: rgba(255, 255, 255, 0.18);
   }
 
-  /* Hide detail card when no selection */
-  .talent-detail-hidden {
-    display: none;
+  /* Sidebar open/collapsed states */
+  #talent-sidebar.sidebar-collapsed .sidebar-panel {
+    transform: translateX(calc(-100% - 1rem));
+  }
+  #talent-sidebar.sidebar-collapsed .sidebar-expand-btn {
+    display: flex;
   }
 </style>

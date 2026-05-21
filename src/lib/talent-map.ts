@@ -7,11 +7,15 @@ type InitOptions = {
   containerId: string;
   listId: string;
   detailId: string;
-  detailWrapId?: string;
-  clearBtnId: string;
+  eyebrowId: string;
+  backBtnId: string;
   shareBtnId: string;
-  defaultId: string;
+  collapseBtnId: string;
+  expandBtnId: string;
+  sidebarId: string;
 };
+
+type MarkerKind = "birth" | "current";
 
 const EMERALD = "#34d399";
 const EMERALD_BRIGHT = "#6ee7b7";
@@ -31,8 +35,6 @@ const TILE_ERROR_WINDOW_MS = 5000;
 const reduceMotion =
   typeof matchMedia !== "undefined" &&
   matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-type MarkerKind = "birth" | "current";
 
 type MarkerEntry = {
   talent: Talent;
@@ -65,7 +67,6 @@ export function initTalentMap(opts: InitOptions): void {
     }
   ).addTo(map);
 
-  // Tile error toast (after threshold within window)
   let tileErrorTimestamps: number[] = [];
   tileLayer.on("tileerror", () => {
     const now = Date.now();
@@ -73,7 +74,7 @@ export function initTalentMap(opts: InitOptions): void {
       (t) => now - t < TILE_ERROR_WINDOW_MS
     );
     if (tileErrorTimestamps.length === TILE_ERROR_THRESHOLD) {
-      showToast("Mapa no disponible — los perfiles siguen visibles abajo.");
+      showToast("Mapa no disponible — los perfiles siguen visibles arriba.");
     }
   });
 
@@ -119,35 +120,63 @@ export function initTalentMap(opts: InitOptions): void {
     placeMarker(t, "current", t.current.city);
   }
 
-  // Selection state
   const selectionLayer = L.layerGroup().addTo(map);
   let selectedId: string | null = null;
 
   const listEl = document.getElementById(opts.listId);
   const detailEl = document.getElementById(opts.detailId);
-  const detailWrapEl = opts.detailWrapId
-    ? document.getElementById(opts.detailWrapId)
-    : null;
-  const clearBtn = document.getElementById(opts.clearBtnId);
+  const eyebrowEl = document.getElementById(opts.eyebrowId);
+  const backBtn = document.getElementById(opts.backBtnId);
   const shareBtn = document.getElementById(opts.shareBtnId);
+  const collapseBtn = document.getElementById(opts.collapseBtnId);
+  const expandBtn = document.getElementById(opts.expandBtnId);
+  const sidebarEl = document.getElementById(opts.sidebarId);
 
-  // Start hidden — initial selectTalent will reveal it
-  if (detailWrapEl) detailWrapEl.classList.add("talent-detail-hidden");
+  const stats = computeStats(opts.talents);
+  const introHtml = renderIntro(stats);
 
   const talentById = new Map<string, Talent>(
     opts.talents.map((t) => [t.id, t])
   );
 
+  function showIntro() {
+    selectedId = null;
+
+    if (listEl) {
+      listEl.querySelectorAll<HTMLButtonElement>("button[data-talent-id]").forEach(
+        (btn) => {
+          btn.setAttribute("aria-pressed", "false");
+          btn.classList.remove("is-selected");
+        }
+      );
+    }
+
+    for (const entry of markerEntries) {
+      entry.marker.setStyle({
+        ...entry.baseStyle,
+        opacity: 1,
+        fillOpacity: entry.baseStyle.fillOpacity ?? 0,
+      });
+    }
+
+    selectionLayer.clearLayers();
+
+    if (detailEl) detailEl.innerHTML = introHtml;
+    if (eyebrowEl) eyebrowEl.textContent = "// Radar";
+    if (backBtn) backBtn.classList.add("hidden");
+    if (shareBtn) shareBtn.classList.add("hidden");
+
+    syncUrl(null);
+  }
+
   function selectTalent(id: string, opts2: { fromUrl?: boolean } = {}) {
     const talent = talentById.get(id);
     if (!talent) {
-      // Unknown id from URL: silently clear param
       if (opts2.fromUrl) syncUrl(null);
       return;
     }
     selectedId = id;
 
-    // Update list items + scroll selected into view (horizontal rail)
     if (listEl) {
       const buttons = listEl.querySelectorAll<HTMLButtonElement>("button[data-talent-id]");
       buttons.forEach((btn) => {
@@ -164,7 +193,6 @@ export function initTalentMap(opts: InitOptions): void {
       });
     }
 
-    // Update marker emphasis
     for (const entry of markerEntries) {
       const isSelected = entry.talent.id === id;
       if (isSelected) {
@@ -188,7 +216,6 @@ export function initTalentMap(opts: InitOptions): void {
       }
     }
 
-    // Draw trajectory
     selectionLayer.clearLayers();
     const waypoints = buildWaypoints(talent);
     if (waypoints.length >= 2) {
@@ -201,7 +228,6 @@ export function initTalentMap(opts: InitOptions): void {
       });
       selectionLayer.addLayer(polyline);
 
-      // Endpoint emphasis (last point arrow-ish)
       const last = waypoints[waypoints.length - 1];
       const arrow = L.circleMarker(last, {
         radius: 4,
@@ -216,40 +242,17 @@ export function initTalentMap(opts: InitOptions): void {
       map.fitBounds(bounds, { animate: !reduceMotion, maxZoom: 5 });
     }
 
-    // Update detail panel + reveal card
-    if (detailEl) detailEl.innerHTML = renderDetail(talent);
-    if (detailWrapEl) detailWrapEl.classList.remove("talent-detail-hidden");
+    if (detailEl) {
+      detailEl.innerHTML = renderDetail(talent);
+      detailEl.scrollTop = 0;
+    }
+    if (eyebrowEl) eyebrowEl.textContent = "// Perfil";
+    if (backBtn) backBtn.classList.remove("hidden");
+    if (shareBtn) shareBtn.classList.remove("hidden");
 
-    // Sync URL (skip replaceState if loaded from URL to preserve back history)
+    if (sidebarEl) sidebarEl.classList.remove("sidebar-collapsed");
+
     if (!opts2.fromUrl) syncUrl(id);
-  }
-
-  function clearSelection() {
-    selectedId = null;
-
-    if (listEl) {
-      listEl.querySelectorAll<HTMLButtonElement>("button[data-talent-id]").forEach(
-        (btn) => {
-          btn.setAttribute("aria-pressed", "false");
-          btn.classList.remove("is-selected");
-        }
-      );
-    }
-
-    for (const entry of markerEntries) {
-      entry.marker.setStyle({
-        ...entry.baseStyle,
-        opacity: 1,
-        fillOpacity: entry.baseStyle.fillOpacity ?? 0,
-      });
-    }
-
-    selectionLayer.clearLayers();
-
-    if (detailEl) detailEl.innerHTML = renderEmptyDetail();
-    if (detailWrapEl) detailWrapEl.classList.add("talent-detail-hidden");
-
-    syncUrl(null);
   }
 
   function syncUrl(id: string | null) {
@@ -262,7 +265,7 @@ export function initTalentMap(opts: InitOptions): void {
     window.history.replaceState({}, "", url.toString());
   }
 
-  // Wire list clicks (delegation)
+  // List clicks (delegation)
   if (listEl) {
     listEl.addEventListener("click", (ev) => {
       const target = ev.target as HTMLElement;
@@ -273,37 +276,51 @@ export function initTalentMap(opts: InitOptions): void {
     });
   }
 
-  // Wire clear button
-  if (clearBtn) clearBtn.addEventListener("click", () => clearSelection());
+  // Back button → intro view
+  if (backBtn) backBtn.addEventListener("click", () => showIntro());
 
-  // Wire share button
+  // Share button
   if (shareBtn) {
     shareBtn.addEventListener("click", async () => {
-      const text = shareBtn.textContent ?? "";
+      const original = shareBtn.textContent ?? "";
       try {
         await navigator.clipboard.writeText(window.location.href);
-        shareBtn.textContent = "Enlace copiado ✓";
+        shareBtn.textContent = "Copiado ✓";
       } catch {
-        shareBtn.textContent = "No se pudo copiar";
+        shareBtn.textContent = "Error";
       }
       setTimeout(() => {
-        shareBtn.textContent = text;
+        shareBtn.textContent = original;
       }, 1500);
     });
   }
 
-  // Global Escape clears selection
+  // Sidebar collapse / expand
+  if (collapseBtn && sidebarEl) {
+    collapseBtn.addEventListener("click", () => {
+      sidebarEl.classList.add("sidebar-collapsed");
+    });
+  }
+  if (expandBtn && sidebarEl) {
+    expandBtn.addEventListener("click", () => {
+      sidebarEl.classList.remove("sidebar-collapsed");
+    });
+  }
+
+  // Global Escape → back to intro (only if a profile is selected)
   document.addEventListener("keydown", (ev) => {
-    if (ev.key === "Escape" && selectedId !== null) clearSelection();
+    if (ev.key === "Escape" && selectedId !== null) showIntro();
   });
 
-  // Initial selection: URL ?id wins; else default
+  // Initial state: URL ?id selects that talent, else intro view (no auto-select)
+  showIntro();
   const urlId = new URLSearchParams(window.location.search).get("id");
-  if (urlId && talentById.has(urlId)) {
-    selectTalent(urlId, { fromUrl: true });
-  } else {
-    if (urlId) syncUrl(null); // bad slug: clean URL
-    selectTalent(opts.defaultId, { fromUrl: true });
+  if (urlId) {
+    if (talentById.has(urlId)) {
+      selectTalent(urlId, { fromUrl: true });
+    } else {
+      syncUrl(null);
+    }
   }
 }
 
@@ -325,6 +342,33 @@ function buildWaypoints(talent: Talent): [number, number][] {
   return dedup;
 }
 
+type Stats = {
+  profiles: number;
+  countries: number;
+  orgs: number;
+  verified: string;
+};
+
+function computeStats(talents: Talent[]): Stats {
+  const countries = new Set<string>();
+  const orgs = new Set<string>();
+  let verified = "";
+  for (const t of talents) {
+    if (t.birth?.city) countries.add(t.birth.city.country);
+    else if (t.birth?.country) countries.add(t.birth.country);
+    countries.add(t.current.city.country);
+    orgs.add(t.current.organization);
+    for (const p of t.previous) orgs.add(p.organization);
+    if (t.lastVerified > verified) verified = t.lastVerified;
+  }
+  return {
+    profiles: talents.length,
+    countries: countries.size,
+    orgs: orgs.size,
+    verified,
+  };
+}
+
 function escapeHtml(s: string): string {
   return s
     .replace(/&/g, "&amp;")
@@ -340,13 +384,54 @@ function formatYears(a: Affiliation): string {
   return "";
 }
 
-function renderEmptyDetail(): string {
+function renderIntro(stats: Stats): string {
   return `
-    <p class="text-sm text-zinc-400">
-      Selecciona un perfil para ver su trayectoria. O comparte
-      <code class="font-mono text-emerald-300">/radar-ia?id=&lt;slug&gt;</code>
-      para enlazar directamente a uno.
-    </p>`;
+    <div class="space-y-5">
+      <header>
+        <h1 class="font-mono text-2xl font-semibold tracking-tight text-zinc-50">
+          Radar de Talento IA
+        </h1>
+        <p class="mt-2 text-sm leading-relaxed text-zinc-300">
+          Dónde nace, se forma y se concentra el talento que define la IA moderna.
+        </p>
+      </header>
+
+      <p class="text-sm leading-relaxed text-zinc-400">
+        Selecciona un perfil en el rail superior o un marcador en el mapa para ver
+        su trayectoria completa: nacimiento, empresas e instituciones por las que
+        ha pasado, y dónde trabaja hoy.
+      </p>
+
+      <div>
+        <p class="font-mono text-[10px] uppercase tracking-[0.2em] text-emerald-400">// Snapshot</p>
+        <p class="mt-1 font-mono text-xs text-zinc-400">
+          ${stats.profiles} perfiles · ${stats.countries} países · ${stats.orgs} instituciones · verificado ${escapeHtml(stats.verified)}
+        </p>
+      </div>
+
+      <div>
+        <p class="font-mono text-[10px] uppercase tracking-[0.2em] text-emerald-400">// Leyenda</p>
+        <ul class="mt-2 space-y-2">
+          <li class="flex items-center gap-3 text-sm text-zinc-300">
+            <span class="inline-block h-2.5 w-2.5 shrink-0 rounded-full ring-2 ring-amber-400" aria-hidden="true"></span>
+            <span><span class="font-medium text-amber-300">Origen</span> · lugar de nacimiento</span>
+          </li>
+          <li class="flex items-center gap-3 text-sm text-zinc-300">
+            <span class="inline-block h-2.5 w-2.5 shrink-0 rounded-full bg-emerald-400" aria-hidden="true"></span>
+            <span><span class="font-medium text-emerald-300">Actualidad</span> · empleador actual</span>
+          </li>
+        </ul>
+      </div>
+
+      <div class="border-t border-white/5 pt-4">
+        <p class="font-mono text-[10px] leading-relaxed text-zinc-500">
+          © OpenStreetMap contributors · Tiles © CARTO
+        </p>
+        <p class="mt-1 font-mono text-[10px]">
+          <a href="/" class="text-emerald-300 underline-offset-4 hover:underline">← Volver al podcast Tokenizados</a>
+        </p>
+      </div>
+    </div>`;
 }
 
 function renderDetail(t: Talent): string {
@@ -395,7 +480,7 @@ function renderDetail(t: Talent): string {
   return `
     <div class="space-y-5">
       <header>
-        <h3 class="font-mono text-xl font-semibold text-zinc-50">${escapeHtml(t.name)}</h3>
+        <h2 class="font-mono text-xl font-semibold text-zinc-50">${escapeHtml(t.name)}</h2>
         <p class="mt-1 text-sm text-zinc-400">${escapeHtml(t.nationality.join(" · "))}${birthLine ? " · " + birthLine : ""}</p>
       </header>
 

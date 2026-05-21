@@ -8,32 +8,5 @@ const description =
 ---
 
 <Layout title={title} description={description}>
-  <main class="flex min-h-dvh flex-col">
-    <header class="mx-auto w-full max-w-6xl px-6 pt-12 pb-4 sm:pt-16">
-      <p class="font-mono text-xs uppercase tracking-[0.2em] text-emerald-400">
-        // Radar
-      </p>
-      <h1 class="mt-2 font-mono text-3xl font-semibold tracking-tight text-zinc-50 sm:text-4xl">
-        Radar de Talento IA
-      </h1>
-      <p class="mt-2 max-w-2xl text-sm leading-relaxed text-zinc-400">
-        Dónde nace, se forma y se concentra el talento que define la IA moderna.
-        Selecciona un perfil del rail o un marcador del mapa para ver su
-        trayectoria completa.
-      </p>
-    </header>
-
-    <TalentMap />
-
-    <footer class="mx-auto mt-4 w-full max-w-6xl px-6 py-6">
-      <p class="font-mono text-xs text-zinc-500">
-        Snapshot editorial · © OpenStreetMap contributors · Tiles © CARTO ·
-        <a
-          href="/"
-          class="text-emerald-300 underline-offset-4 hover:underline"
-          >Volver al podcast ↗</a
-        >
-      </p>
-    </footer>
-  </main>
+  <TalentMap />
 </Layout>
