@@ -14,97 +14,126 @@ for (const t of talents) {
 }
 ---
 
-<section class="mt-10 flex flex-wrap items-baseline gap-x-6 gap-y-3">
-  <div>
-    <p class="font-mono text-xs uppercase tracking-[0.2em] text-emerald-400">// Stats</p>
-    <p class="mt-2 font-mono text-xs text-zinc-400">
-      {talents.length} perfiles · {uniqueCountries.size} países · {uniqueOrgs.size} instituciones · verificado {latestVerified}
-    </p>
-  </div>
-  <div class="ml-auto flex items-center gap-4 font-mono text-[11px] text-zinc-400">
-    <span class="inline-flex items-center gap-2">
-      <span class="inline-block h-2.5 w-2.5 rounded-full ring-2 ring-amber-400" aria-hidden="true"></span>
-      Origen
-    </span>
-    <span class="inline-flex items-center gap-2">
-      <span class="inline-block h-2.5 w-2.5 rounded-full bg-emerald-400" aria-hidden="true"></span>
-      Actualidad
-    </span>
-  </div>
-</section>
+<section class="relative w-full flex-1">
+  {/* Full-bleed map */}
+  <div
+    id="talent-map"
+    class="h-[calc(100dvh-240px)] min-h-[520px] w-full"
+    aria-label="Mapa interactivo de talento IA"
+    role="region"
+  ></div>
 
-<section class="mt-6">
-  <div class="flex items-center justify-between gap-3">
-    <p class="font-mono text-[10px] uppercase tracking-[0.2em] text-emerald-400">// Perfiles</p>
-    <button
-      id="talent-clear"
-      type="button"
-      class="is-muted font-mono text-[10px] uppercase tracking-[0.15em] text-zinc-400 transition-colors hover:text-emerald-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950"
-    >
-      Limpiar
-    </button>
-  </div>
-  <ul
-    id="talent-list"
-    class="talent-rail mt-3 flex snap-x snap-mandatory gap-3 overflow-x-auto rounded-2xl bg-zinc-900/40 p-3 ring-1 ring-white/5"
-    role="list"
-    aria-label="Lista de perfiles de IA"
-  >
-    {
-      talents.map((t) => (
-        <li class="shrink-0 snap-start">
-          <button
-            type="button"
-            data-talent-id={t.id}
-            aria-pressed="false"
-            class="talent-item flex h-full w-[200px] flex-col items-start gap-1 rounded-xl px-4 py-3 text-left transition-colors hover:bg-white/[0.04] focus-visible:bg-white/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
-          >
-            <span class="line-clamp-1 text-sm font-medium text-zinc-100">{t.name}</span>
-            <span class="line-clamp-2 font-mono text-[10px] uppercase tracking-[0.15em] text-zinc-500">
-              {t.current.organization} · {t.current.city.name}
-            </span>
-          </button>
-        </li>
-      ))
-    }
-  </ul>
-</section>
-
-<section
-  class="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start"
->
-  <div class="order-1">
-    <div
-      id="talent-map"
-      class="h-[55vh] w-full overflow-hidden rounded-2xl ring-1 ring-white/5 sm:h-[60vh] lg:h-[68vh]"
-      aria-label="Mapa interactivo de talento IA"
-      role="region"
-    ></div>
-  </div>
-
-  <div class="order-2">
-    <div class="flex items-center justify-between gap-3">
-      <p class="font-mono text-[10px] uppercase tracking-[0.2em] text-emerald-400">
-        // Perfil seleccionado
-      </p>
-      <button
-        id="talent-share"
-        type="button"
-        class="font-mono text-[10px] uppercase tracking-[0.15em] text-emerald-300 transition-colors hover:text-emerald-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950"
+  {/* Floating overlays — pointer-events-none so empty zones pass through */}
+  <div class="pointer-events-none absolute inset-0 z-[1000]">
+    {/* Top-center rail of profile pills */}
+    <div class="absolute inset-x-0 top-3 flex justify-center px-3 sm:top-4 sm:px-4">
+      <ul
+        id="talent-list"
+        class="talent-rail pointer-events-auto flex max-w-[calc(100vw-1.5rem)] snap-x snap-mandatory gap-2 overflow-x-auto rounded-2xl bg-zinc-950/80 p-2 shadow-2xl ring-1 ring-white/10 backdrop-blur-md sm:max-w-3xl"
+        role="list"
+        aria-label="Lista de perfiles de IA"
       >
-        Copiar enlace
-      </button>
+        {
+          talents.map((t) => (
+            <li class="shrink-0 snap-start">
+              <button
+                type="button"
+                data-talent-id={t.id}
+                aria-pressed="false"
+                class="talent-item flex h-full w-[180px] flex-col items-start gap-0.5 rounded-xl px-3 py-2 text-left transition-colors hover:bg-white/[0.06] focus-visible:bg-white/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+              >
+                <span class="line-clamp-1 text-sm font-medium text-zinc-100">{t.name}</span>
+                <span class="line-clamp-1 font-mono text-[10px] uppercase tracking-[0.15em] text-zinc-500">
+                  {t.current.organization}
+                </span>
+              </button>
+            </li>
+          ))
+        }
+      </ul>
     </div>
-    <div
-      id="talent-detail"
-      class="mt-3 max-h-[68vh] overflow-y-auto rounded-2xl bg-zinc-900/40 p-5 ring-1 ring-white/5 lg:p-6"
-      aria-live="polite"
-    >
-      <p class="text-sm text-zinc-400">
-        Selecciona un perfil para ver su trayectoria. O comparte
-        <code class="font-mono text-emerald-300">/radar-ia?id=&lt;slug&gt;</code>
-        para enlazar directamente a uno.
+
+    {/* Top-right legend + stats */}
+    <div class="absolute right-3 top-20 flex flex-col items-end gap-2 sm:right-4 sm:top-4">
+      <div
+        class="pointer-events-auto flex items-center gap-3 rounded-full bg-zinc-950/80 px-3 py-1.5 font-mono text-[10px] text-zinc-300 shadow-lg ring-1 ring-white/10 backdrop-blur-md"
+      >
+        <span class="inline-flex items-center gap-1.5">
+          <span
+            class="inline-block h-2 w-2 rounded-full ring-2 ring-amber-400"
+            aria-hidden="true"></span>
+          Origen
+        </span>
+        <span class="text-zinc-700">·</span>
+        <span class="inline-flex items-center gap-1.5">
+          <span
+            class="inline-block h-2 w-2 rounded-full bg-emerald-400"
+            aria-hidden="true"></span>
+          Actualidad
+        </span>
+      </div>
+      <p
+        class="pointer-events-auto hidden rounded-full bg-zinc-950/70 px-3 py-1 font-mono text-[10px] text-zinc-400 ring-1 ring-white/5 backdrop-blur-md sm:block"
+      >
+        {talents.length} perfiles · {uniqueCountries.size} países · {uniqueOrgs.size} instituciones · verificado {latestVerified}
       </p>
+    </div>
+
+    {/* Floating detail card */}
+    <div
+      id="talent-detail-wrap"
+      class="pointer-events-none absolute inset-x-3 bottom-3 sm:inset-x-auto sm:bottom-4 sm:left-4 sm:top-20 sm:w-[360px]"
+    >
+      <div
+        class="pointer-events-auto flex max-h-[55vh] flex-col overflow-hidden rounded-2xl bg-zinc-950/85 shadow-2xl ring-1 ring-white/10 backdrop-blur-md sm:max-h-[calc(100%-1rem)]"
+      >
+        <header
+          class="flex items-center justify-between gap-3 border-b border-white/5 px-4 py-2"
+        >
+          <p class="font-mono text-[10px] uppercase tracking-[0.2em] text-emerald-400">
+            // Perfil
+          </p>
+          <div class="flex items-center gap-1">
+            <button
+              id="talent-share"
+              type="button"
+              title="Copiar enlace al perfil"
+              class="rounded-md px-2 py-1 font-mono text-[10px] uppercase tracking-[0.15em] text-emerald-300 transition-colors hover:bg-white/5 hover:text-emerald-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+            >
+              Copiar enlace
+            </button>
+            <button
+              id="talent-clear"
+              type="button"
+              title="Cerrar perfil"
+              aria-label="Cerrar perfil"
+              class="rounded-md p-1.5 text-zinc-400 transition-colors hover:bg-white/5 hover:text-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+            >
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 14 14"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.5"
+                stroke-linecap="round"
+                aria-hidden="true"
+              >
+                <path d="M2 2l10 10M12 2L2 12"></path>
+              </svg>
+            </button>
+          </div>
+        </header>
+        <div
+          id="talent-detail"
+          class="overflow-y-auto px-4 py-4"
+          aria-live="polite"
+        >
+          <p class="text-sm text-zinc-400">
+            Selecciona un perfil para ver su trayectoria.
+          </p>
+        </div>
+      </div>
     </div>
   </div>
 </section>
@@ -118,6 +147,7 @@ for (const t of talents) {
     containerId: "talent-map",
     listId: "talent-list",
     detailId: "talent-detail",
+    detailWrapId: "talent-detail-wrap",
     clearBtnId: "talent-clear",
     shareBtnId: "talent-share",
     defaultId: "demis-hassabis",
@@ -131,11 +161,12 @@ for (const t of talents) {
     font-family: inherit;
   }
   .leaflet-control-attribution {
-    background: rgba(24, 24, 27, 0.7);
+    background: rgba(9, 9, 11, 0.7);
     color: #71717a;
     font-family: ui-monospace, "JetBrains Mono", monospace;
     font-size: 10px;
     padding: 2px 6px;
+    backdrop-filter: blur(8px);
   }
   .leaflet-control-attribution a {
     color: #a1a1aa;
@@ -144,17 +175,18 @@ for (const t of talents) {
     color: #34d399;
   }
   .leaflet-bar {
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    background: #18181b;
-    box-shadow: none;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgba(9, 9, 11, 0.85);
+    backdrop-filter: blur(8px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
   }
   .leaflet-bar a {
-    background: #18181b;
+    background: transparent;
     color: #d4d4d8;
     border-bottom: 1px solid rgba(255, 255, 255, 0.06);
   }
   .leaflet-bar a:hover {
-    background: #27272a;
+    background: rgba(255, 255, 255, 0.05);
     color: #6ee7b7;
   }
   .leaflet-bar a:last-child {
@@ -163,7 +195,7 @@ for (const t of talents) {
 
   /* Selected list item (horizontal rail pill) */
   .talent-item.is-selected {
-    background: rgba(52, 211, 153, 0.1);
+    background: rgba(52, 211, 153, 0.12);
     box-shadow: inset 0 0 0 1px #34d399;
   }
   .talent-item.is-selected span:first-child {
@@ -176,21 +208,21 @@ for (const t of talents) {
     scrollbar-color: rgba(255, 255, 255, 0.1) transparent;
   }
   .talent-rail::-webkit-scrollbar {
-    height: 8px;
+    height: 6px;
   }
   .talent-rail::-webkit-scrollbar-track {
     background: transparent;
   }
   .talent-rail::-webkit-scrollbar-thumb {
-    background: rgba(255, 255, 255, 0.08);
-    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 3px;
   }
   .talent-rail::-webkit-scrollbar-thumb:hover {
-    background: rgba(255, 255, 255, 0.15);
+    background: rgba(255, 255, 255, 0.18);
   }
 
-  /* Muted (no selection) variants */
-  .is-muted {
-    opacity: 0.55;
+  /* Hide detail card when no selection */
+  .talent-detail-hidden {
+    display: none;
   }
 </style>

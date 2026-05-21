@@ -7,6 +7,7 @@ type InitOptions = {
   containerId: string;
   listId: string;
   detailId: string;
+  detailWrapId?: string;
   clearBtnId: string;
   shareBtnId: string;
   defaultId: string;
@@ -46,11 +47,13 @@ export function initTalentMap(opts: InitOptions): void {
 
   const map = L.map(container, {
     worldCopyJump: true,
-    zoomControl: true,
+    zoomControl: false,
     attributionControl: true,
     minZoom: 2,
     maxZoom: 10,
   }).setView([35, 5], 2);
+
+  L.control.zoom({ position: "bottomleft" }).addTo(map);
 
   const tileLayer = L.tileLayer(
     "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",
@@ -122,8 +125,14 @@ export function initTalentMap(opts: InitOptions): void {
 
   const listEl = document.getElementById(opts.listId);
   const detailEl = document.getElementById(opts.detailId);
+  const detailWrapEl = opts.detailWrapId
+    ? document.getElementById(opts.detailWrapId)
+    : null;
   const clearBtn = document.getElementById(opts.clearBtnId);
   const shareBtn = document.getElementById(opts.shareBtnId);
+
+  // Start hidden — initial selectTalent will reveal it
+  if (detailWrapEl) detailWrapEl.classList.add("talent-detail-hidden");
 
   const talentById = new Map<string, Talent>(
     opts.talents.map((t) => [t.id, t])
@@ -207,21 +216,12 @@ export function initTalentMap(opts: InitOptions): void {
       map.fitBounds(bounds, { animate: !reduceMotion, maxZoom: 5 });
     }
 
-    // Update detail panel
+    // Update detail panel + reveal card
     if (detailEl) detailEl.innerHTML = renderDetail(talent);
+    if (detailWrapEl) detailWrapEl.classList.remove("talent-detail-hidden");
 
     // Sync URL (skip replaceState if loaded from URL to preserve back history)
     if (!opts2.fromUrl) syncUrl(id);
-
-    // Enable share button
-    if (shareBtn) {
-      shareBtn.removeAttribute("disabled");
-      shareBtn.classList.remove("is-muted");
-    }
-    if (clearBtn) {
-      clearBtn.removeAttribute("disabled");
-      clearBtn.classList.remove("is-muted");
-    }
   }
 
   function clearSelection() {
@@ -247,6 +247,7 @@ export function initTalentMap(opts: InitOptions): void {
     selectionLayer.clearLayers();
 
     if (detailEl) detailEl.innerHTML = renderEmptyDetail();
+    if (detailWrapEl) detailWrapEl.classList.add("talent-detail-hidden");
 
     syncUrl(null);
   }
