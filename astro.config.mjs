@@ -6,7 +6,7 @@ import sitemap from '@astrojs/sitemap';
 
 // https://astro.build/config
 export default defineConfig({
-  site: 'https://tokenizados.es',
+  site: 'https://tokenizadospodcast.com',
   integrations: [sitemap()],
   vite: {
     plugins: [tailwindcss()],
