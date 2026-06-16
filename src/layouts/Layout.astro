@@ -5,9 +5,10 @@ type Props = {
   title: string;
   description: string;
   ogImage?: string;
+  ogType?: "website" | "article";
 };
 
-const { title, description, ogImage = "/cover.jpg" } = Astro.props;
+const { title, description, ogImage = "/cover.jpg", ogType = "website" } = Astro.props;
 const ogImageUrl = new URL(ogImage, Astro.site ?? "https://tokenizados.es").toString();
 const canonicalUrl = new URL(Astro.url.pathname, Astro.site ?? "https://tokenizados.es").toString();
 ---
@@ -18,14 +19,15 @@ const canonicalUrl = new URL(Astro.url.pathname, Astro.site ?? "https://tokeniza
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="generator" content={Astro.generator} />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="icon" href="/favicon.ico" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" type="image/png" sizes="512x512" href="/favicon.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="canonical" href={canonicalUrl} />
 
     <title>{title}</title>
     <meta name="description" content={description} />
 
-    <meta property="og:type" content="website" />
+    <meta property="og:type" content={ogType} />
     <meta property="og:locale" content="es_ES" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
@@ -36,6 +38,8 @@ const canonicalUrl = new URL(Astro.url.pathname, Astro.site ?? "https://tokeniza
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={ogImageUrl} />
+
+    <slot name="head" />
   </head>
   <body class="bg-zinc-950 text-zinc-100 antialiased">
     <slot />

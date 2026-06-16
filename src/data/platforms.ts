@@ -20,7 +20,7 @@ export const platforms = [
   {
     id: "rss",
     name: "RSS",
-    url: "https://sejas.es/podcast.xml",
+    url: "https://tokenizadospodcast.com/podcast.xml",
     label: "Suscribirse por RSS",
   },
 ] as const;

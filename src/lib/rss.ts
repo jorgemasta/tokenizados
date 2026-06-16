@@ -1,6 +1,6 @@
 import { XMLParser } from "fast-xml-parser";
 
-const FEED_URL = "https://sejas.es/podcast.xml";
+const FEED_URL = "https://tokenizadospodcast.com/podcast.xml";
 
 export type Episode = {
   id: string;
@@ -103,7 +103,21 @@ function normalizeItem(raw: RawItem): Episode | null {
   };
 }
 
-export async function loadEpisodes(): Promise<Episode[]> {
+// El build estático llama a loadEpisodes desde cada página de episodio;
+// cacheamos la promesa para descargar el feed una sola vez por build.
+let episodesPromise: Promise<Episode[]> | null = null;
+
+export function loadEpisodes(): Promise<Episode[]> {
+  episodesPromise ??= fetchEpisodes();
+  return episodesPromise;
+}
+
+export async function findEpisodeByNumber(number: number): Promise<Episode | null> {
+  const episodes = await loadEpisodes();
+  return episodes.find((ep) => ep.number === number) ?? null;
+}
+
+async function fetchEpisodes(): Promise<Episode[]> {
   try {
     const res = await fetch(FEED_URL, { signal: AbortSignal.timeout(5000) });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);

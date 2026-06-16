@@ -1,0 +1,188 @@
+---
+import { getCollection, render } from "astro:content";
+import Layout from "../../layouts/Layout.astro";
+import SubscribeLinks from "../../components/SubscribeLinks.astro";
+import { findEpisodeByNumber, formatPubDate } from "../../lib/rss";
+
+export async function getStaticPaths() {
+  const entries = await getCollection("episodios", ({ data }) => !data.draft);
+  return entries.map((entry) => ({ params: { slug: entry.id }, props: { entry } }));
+}
+
+const { entry } = Astro.props;
+const { Content } = await render(entry);
+
+// El feed es la fuente de verdad del audio. Fallar en build evita publicar
+// una página de episodio sin reproductor (p. ej. si el feed no respondió).
+const rssEp = await findEpisodeByNumber(entry.data.episode);
+if (!rssEp) {
+  throw new Error(
+    `[episodios] el episodio #${entry.data.episode} (${entry.id}) no aparece en podcast.xml`
+  );
+}
+
+const pageTitle = `${entry.data.title} — Tokenizados #${entry.data.episode}`;
+const ogImage = `/og/${entry.id}.png`;
+const canonicalUrl = new URL(Astro.url.pathname, Astro.site).toString();
+
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "PodcastEpisode",
+  url: canonicalUrl,
+  name: entry.data.title,
+  episodeNumber: entry.data.episode,
+  datePublished: rssEp.pubDate.toISOString(),
+  description: entry.data.description,
+  timeRequired: rssEp.durationSeconds ? `PT${Math.round(rssEp.durationSeconds / 60)}M` : undefined,
+  associatedMedia: {
+    "@type": "MediaObject",
+    contentUrl: rssEp.audioUrl,
+    encodingFormat: rssEp.audioType,
+  },
+  partOfSeries: {
+    "@type": "PodcastSeries",
+    name: "Tokenizados",
+    url: "https://tokenizadospodcast.com/",
+  },
+};
+---
+
+<Layout title={pageTitle} description={entry.data.description} ogImage={ogImage} ogType="article">
+  <script slot="head" type="application/ld+json" set:html={JSON.stringify(jsonLd)} is:inline />
+
+  <main class="mx-auto max-w-3xl px-6 py-16 sm:py-20">
+    <nav class="font-mono text-xs uppercase tracking-[0.2em]">
+      <a
+        href="/"
+        class="text-zinc-500 transition-colors hover:text-emerald-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+        >← Tokenizados</a
+      >
+    </nav>
+
+    <header class="mt-10">
+      <div class="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-xs uppercase tracking-[0.15em] text-zinc-500">
+        <span class="text-emerald-400">Episodio #{entry.data.episode}</span>
+        <span>{formatPubDate(rssEp.pubDate)}</span>
+        {rssEp.durationLabel && <span>{rssEp.durationLabel}</span>}
+      </div>
+      <h1 class="mt-4 font-mono text-3xl font-semibold leading-tight tracking-tight text-zinc-50 sm:text-4xl">
+        {entry.data.title}
+      </h1>
+    </header>
+
+    <img
+      src={ogImage}
+      alt={`Tokenizados #${entry.data.episode}: ${entry.data.title}`}
+      width="1200"
+      height="630"
+      loading="eager"
+      decoding="async"
+      class="mt-8 w-full rounded-2xl ring-1 ring-white/10"
+    />
+
+    <div class="mt-8 rounded-2xl bg-zinc-900/40 p-5 ring-1 ring-white/5">
+      <p class="font-mono text-xs uppercase tracking-[0.2em] text-emerald-400">// Escúchalo aquí</p>
+      <audio
+        controls
+        preload="metadata"
+        src={rssEp.audioUrl}
+        class="mt-3 w-full"
+        aria-label={`Reproducir Tokenizados #${entry.data.episode}: ${entry.data.title}`}
+      ></audio>
+    </div>
+
+    <article class="article-body mt-10">
+      <Content />
+    </article>
+
+    <div class="mt-14 rounded-2xl bg-zinc-900/40 p-6 ring-1 ring-white/5">
+      <p class="font-mono text-xs uppercase tracking-[0.2em] text-emerald-400">// Suscríbete</p>
+      <p class="mt-2 text-sm text-zinc-400">
+        Cada semana, lo que importa en IA — en español y desde Canarias.
+      </p>
+      <div class="mt-4">
+        <SubscribeLinks variant="compact" />
+      </div>
+    </div>
+
+    <footer class="mt-16 flex items-center justify-between border-t border-white/5 pt-8">
+      <a
+        href="/"
+        class="font-mono text-xs uppercase tracking-[0.2em] text-zinc-500 transition-colors hover:text-emerald-300"
+        >← Todos los episodios</a
+      >
+      <p class="font-mono text-xs text-zinc-500">Tokenizados</p>
+    </footer>
+  </main>
+</Layout>
+
+<style is:global>
+  /* Estilos de prosa para el cuerpo del artículo (sin plugin de tipografía). */
+  .article-body {
+    color: var(--color-zinc-300);
+    font-size: 1rem;
+    line-height: 1.75;
+  }
+  .article-body h2 {
+    margin-top: 2.5rem;
+    font-family: var(--font-mono);
+    font-size: 1.35rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--color-zinc-50);
+  }
+  .article-body h3 {
+    margin-top: 2rem;
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: var(--color-zinc-100);
+  }
+  .article-body p {
+    margin-top: 1rem;
+  }
+  .article-body ul,
+  .article-body ol {
+    margin-top: 1rem;
+    padding-left: 1.5rem;
+  }
+  .article-body ul {
+    list-style: disc;
+  }
+  .article-body ol {
+    list-style: decimal;
+  }
+  .article-body li {
+    margin-top: 0.4rem;
+  }
+  .article-body li::marker {
+    color: var(--color-accent);
+  }
+  .article-body a {
+    color: oklch(0.85 0.14 152);
+    text-decoration: underline;
+    text-decoration-color: oklch(0.79 0.18 152 / 0.4);
+    text-underline-offset: 4px;
+  }
+  .article-body a:hover {
+    text-decoration-color: oklch(0.79 0.18 152 / 0.9);
+  }
+  .article-body strong {
+    color: var(--color-zinc-100);
+    font-weight: 600;
+  }
+  .article-body blockquote {
+    margin-top: 1.25rem;
+    border-left: 2px solid var(--color-accent);
+    padding-left: 1rem;
+    color: var(--color-zinc-400);
+    font-style: italic;
+  }
+  .article-body code {
+    font-family: var(--font-mono);
+    font-size: 0.9em;
+    color: var(--color-zinc-100);
+    background: var(--color-zinc-900);
+    border-radius: 0.3rem;
+    padding: 0.1rem 0.35rem;
+  }
+</style>
