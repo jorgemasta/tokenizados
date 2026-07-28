@@ -1,13 +1,28 @@
 ---
 import { platforms, type PlatformId } from "../data/platforms";
+import { useTranslations, type Lang } from "../i18n/ui";
 
 type Variant = "primary" | "compact" | "footer";
 
 type Props = {
   variant?: Variant;
+  lang?: Lang;
 };
 
-const { variant = "primary" } = Astro.props;
+const { variant = "primary", lang = "es" } = Astro.props;
+const t = useTranslations(lang);
+
+// El feed RSS depende del idioma: el inglés tiene su propio feed con el audio
+// doblado. El resto de plataformas comparten URL (de momento).
+const hrefFor = (id: PlatformId, url: string): string =>
+  id === "rss" && lang === "en" ? "https://tokenizadospodcast.com/podcast-en.xml" : url;
+const labelFor: Record<PlatformId, string> = {
+  apple: t("subscribe.apple"),
+  spotify: t("subscribe.spotify"),
+  youtube: t("subscribe.youtube"),
+  ivoox: t("subscribe.ivoox"),
+  rss: t("subscribe.rss"),
+};
 
 const variants: Record<Variant, { wrap: string; item: string; icon: string; showLabel: boolean }> = {
   primary: {
@@ -39,6 +54,8 @@ const iconForPlatform: Record<PlatformId, string> = {
     '<path fill="currentColor" d="M12 2C6.477 2 2 6.477 2 12s4.477 10 10 10 10-4.477 10-10S17.523 2 12 2zm4.59 14.43a.62.62 0 01-.86.21c-2.34-1.43-5.28-1.75-8.74-.96a.624.624 0 01-.74-.46.62.62 0 01.45-.75c3.78-.86 7.04-.49 9.66 1.1a.62.62 0 01.23.86zm1.23-2.73a.78.78 0 01-1.07.26c-2.68-1.65-6.77-2.13-9.94-1.17a.78.78 0 11-.45-1.49c3.62-1.09 8.13-.56 11.21 1.33a.78.78 0 01.25 1.07zm.1-2.84c-3.21-1.91-8.52-2.09-11.59-1.16a.935.935 0 11-.54-1.79c3.52-1.07 9.39-.86 13.09 1.34a.93.93 0 11-.96 1.61z"/>',
   youtube:
     '<path fill="currentColor" d="M23.5 7.4a3 3 0 00-2.1-2.1C19.5 4.8 12 4.8 12 4.8s-7.5 0-9.4.5A3 3 0 00.5 7.4 31 31 0 000 12c0 1.6.2 3.1.5 4.6a3 3 0 002.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 002.1-2.1c.3-1.5.5-3 .5-4.6 0-1.6-.2-3.1-.5-4.6zM9.6 15.6V8.4l6.3 3.6-6.3 3.6z"/>',
+  ivoox:
+    '<path fill="currentColor" d="M12 14a3 3 0 003-3V5a3 3 0 10-6 0v6a3 3 0 003 3zm5-3a5 5 0 01-10 0H5a7 7 0 006 6.92V21H8v2h8v-2h-3v-3.08A7 7 0 0019 11h-2z"/>',
   rss:
     '<path fill="currentColor" d="M6.503 20.752A2.5 2.5 0 114.003 18.25a2.5 2.5 0 012.5 2.502zM3 9.5v3.005c5.243 0 9.495 4.252 9.495 9.495H15.5C15.5 14.953 9.547 9 3 9.5zm0-6.495v3.001c8.83 0 16 7.17 16 16h3C22 11.07 13.93 3.005 3 3.005z"/>',
 };
@@ -49,11 +66,11 @@ const iconForPlatform: Record<PlatformId, string> = {
     platforms.map((p) => (
       <li>
         <a
-          href={p.url}
+          href={hrefFor(p.id, p.url)}
           class={v.item}
           target="_blank"
           rel="noopener noreferrer"
-          aria-label={p.label}
+          aria-label={labelFor[p.id]}
         >
           <svg
             class={v.icon}

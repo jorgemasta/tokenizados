@@ -1,6 +1,10 @@
 import { XMLParser } from "fast-xml-parser";
+import type { Lang } from "../i18n/ui";
 
 const FEED_URL = "https://tokenizadospodcast.com/podcast.xml";
+// Feed con el audio doblado al inglés. Solo contiene los episodios que ya
+// tienen doblaje; el resto cae al audio español (ver loadEpisodes).
+const FEED_URL_EN = "https://tokenizadospodcast.com/podcast-en.xml";
 
 export type Episode = {
   id: string;
@@ -104,22 +108,54 @@ function normalizeItem(raw: RawItem): Episode | null {
 }
 
 // El build estático llama a loadEpisodes desde cada página de episodio;
-// cacheamos la promesa para descargar el feed una sola vez por build.
-let episodesPromise: Promise<Episode[]> | null = null;
+// cacheamos la promesa por feed para descargar cada uno una sola vez por build.
+const feedCache = new Map<string, Promise<Episode[]>>();
 
-export function loadEpisodes(): Promise<Episode[]> {
-  episodesPromise ??= fetchEpisodes();
-  return episodesPromise;
+function loadFeed(url: string): Promise<Episode[]> {
+  let p = feedCache.get(url);
+  if (!p) {
+    p = fetchEpisodes(url);
+    feedCache.set(url, p);
+  }
+  return p;
 }
 
-export async function findEpisodeByNumber(number: number): Promise<Episode | null> {
-  const episodes = await loadEpisodes();
+/**
+ * Episodios para el idioma indicado. El feed español es la fuente de verdad de
+ * qué episodios existen y de sus metadatos; para inglés superponemos el audio
+ * doblado (URL, tipo y duración) cuando el episodio ya está en podcast-en.xml,
+ * cayendo al audio español si todavía no tiene doblaje.
+ */
+export async function loadEpisodes(lang: Lang = "es"): Promise<Episode[]> {
+  const base = await loadFeed(FEED_URL);
+  if (lang !== "en") return base;
+  const en = await loadFeed(FEED_URL_EN);
+  const enByNumber = new Map(en.filter((e) => e.number != null).map((e) => [e.number, e]));
+  return base.map((ep) => {
+    const dub = ep.number != null ? enByNumber.get(ep.number) : undefined;
+    return dub
+      ? {
+          ...ep,
+          audioUrl: dub.audioUrl,
+          audioType: dub.audioType,
+          durationSeconds: dub.durationSeconds,
+          durationLabel: dub.durationLabel,
+        }
+      : ep;
+  });
+}
+
+export async function findEpisodeByNumber(
+  number: number,
+  lang: Lang = "es"
+): Promise<Episode | null> {
+  const episodes = await loadEpisodes(lang);
   return episodes.find((ep) => ep.number === number) ?? null;
 }
 
-async function fetchEpisodes(): Promise<Episode[]> {
+async function fetchEpisodes(feedUrl: string): Promise<Episode[]> {
   try {
-    const res = await fetch(FEED_URL, { signal: AbortSignal.timeout(5000) });
+    const res = await fetch(feedUrl, { signal: AbortSignal.timeout(5000) });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const xml = await res.text();
 
@@ -138,14 +174,14 @@ async function fetchEpisodes(): Promise<Episode[]> {
       .sort((a, b) => b.pubDate.getTime() - a.pubDate.getTime());
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
-    console.warn(`[rss] loadEpisodes failed (${message}); rendering empty episode list`);
+    console.warn(`[rss] fetch failed for ${feedUrl} (${message}); rendering empty episode list`);
     return [];
   }
 }
 
-export function formatPubDate(date: Date): string {
+export function formatPubDate(date: Date, locale = "es-ES"): string {
   if (Number.isNaN(date.getTime())) return "";
-  return date.toLocaleDateString("es-ES", {
+  return date.toLocaleDateString(locale, {
     day: "numeric",
     month: "long",
     year: "numeric",

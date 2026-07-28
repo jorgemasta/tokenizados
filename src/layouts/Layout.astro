@@ -1,20 +1,41 @@
 ---
 import "../styles/global.css";
+import { ogLocale, type Lang } from "../i18n/ui";
 
 type Props = {
   title: string;
   description: string;
+  lang?: Lang;
+  /** Ruta equivalente en el otro idioma, para los enlaces hreflang. */
+  altPath?: string;
   ogImage?: string;
   ogType?: "website" | "article";
 };
 
-const { title, description, ogImage = "/cover.jpg", ogType = "website" } = Astro.props;
-const ogImageUrl = new URL(ogImage, Astro.site ?? "https://tokenizados.es").toString();
-const canonicalUrl = new URL(Astro.url.pathname, Astro.site ?? "https://tokenizados.es").toString();
+const {
+  title,
+  description,
+  lang = "es",
+  altPath,
+  ogImage = "/cover.jpg",
+  ogType = "website",
+} = Astro.props;
+
+const SITE = Astro.site ?? new URL("https://tokenizadospodcast.com");
+const ogImageUrl = new URL(ogImage, SITE).toString();
+const canonicalUrl = new URL(Astro.url.pathname, SITE).toString();
+
+// hreflang: la página actual + su equivalente en el otro idioma (si se conoce).
+const esPath =
+  lang === "es" ? Astro.url.pathname : altPath;
+const enPath =
+  lang === "en" ? Astro.url.pathname : altPath;
+const esHref = esPath ? new URL(esPath, SITE).toString() : null;
+const enHref = enPath ? new URL(enPath, SITE).toString() : null;
 ---
 
 <!doctype html>
-<html lang="es">
+<html lang={lang}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -23,12 +44,15 @@ const canonicalUrl = new URL(Astro.url.pathname, Astro.site ?? "https://tokeniza
     <link rel="icon" type="image/png" sizes="512x512" href="/favicon.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="canonical" href={canonicalUrl} />
+    {esHref && <link rel="alternate" hreflang="es" href={esHref} />}
+    {enHref && <link rel="alternate" hreflang="en" href={enHref} />}
+    {esHref && <link rel="alternate" hreflang="x-default" href={esHref} />}
 
     <title>{title}</title>
     <meta name="description" content={description} />
 
     <meta property="og:type" content={ogType} />
-    <meta property="og:locale" content="es_ES" />
+    <meta property="og:locale" content={ogLocale[lang]} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:image" content={ogImageUrl} />

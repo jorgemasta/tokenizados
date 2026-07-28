@@ -1,9 +1,12 @@
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import type { Talent, Affiliation, City } from "../data/talent";
+import type { TalentLabels } from "../i18n/ui";
 
 type InitOptions = {
   talents: Talent[];
+  labels: TalentLabels;
+  homeHref: string;
   containerId: string;
   listId: string;
   detailId: string;
@@ -47,6 +50,8 @@ export function initTalentMap(opts: InitOptions): void {
   const container = document.getElementById(opts.containerId);
   if (!container) return;
 
+  const labels = opts.labels;
+
   const map = L.map(container, {
     worldCopyJump: true,
     zoomControl: false,
@@ -74,7 +79,7 @@ export function initTalentMap(opts: InitOptions): void {
       (t) => now - t < TILE_ERROR_WINDOW_MS
     );
     if (tileErrorTimestamps.length === TILE_ERROR_THRESHOLD) {
-      showToast("Mapa no disponible — los perfiles siguen visibles arriba.");
+      showToast(labels.toastMapUnavailable);
     }
   });
 
@@ -133,7 +138,7 @@ export function initTalentMap(opts: InitOptions): void {
   const sidebarEl = document.getElementById(opts.sidebarId);
 
   const stats = computeStats(opts.talents);
-  const introHtml = renderIntro(stats);
+  const introHtml = renderIntro(stats, labels, opts.homeHref);
 
   const talentById = new Map<string, Talent>(
     opts.talents.map((t) => [t.id, t])
@@ -162,7 +167,7 @@ export function initTalentMap(opts: InitOptions): void {
     selectionLayer.clearLayers();
 
     if (detailEl) detailEl.innerHTML = introHtml;
-    if (eyebrowEl) eyebrowEl.textContent = "// Radar";
+    if (eyebrowEl) eyebrowEl.textContent = labels.eyebrowRadar;
     if (backBtn) backBtn.classList.add("hidden");
     if (shareBtn) shareBtn.classList.add("hidden");
 
@@ -243,10 +248,10 @@ export function initTalentMap(opts: InitOptions): void {
     }
 
     if (detailEl) {
-      detailEl.innerHTML = renderDetail(talent);
+      detailEl.innerHTML = renderDetail(talent, labels);
       detailEl.scrollTop = 0;
     }
-    if (eyebrowEl) eyebrowEl.textContent = "// Perfil";
+    if (eyebrowEl) eyebrowEl.textContent = labels.eyebrowProfile;
     if (backBtn) backBtn.classList.remove("hidden");
     if (shareBtn) shareBtn.classList.remove("hidden");
 
@@ -285,9 +290,9 @@ export function initTalentMap(opts: InitOptions): void {
       const original = shareBtn.textContent ?? "";
       try {
         await navigator.clipboard.writeText(window.location.href);
-        shareBtn.textContent = "Copiado ✓";
+        shareBtn.textContent = labels.copied;
       } catch {
-        shareBtn.textContent = "Error";
+        shareBtn.textContent = labels.copyError;
       }
       setTimeout(() => {
         shareBtn.textContent = original;
@@ -378,47 +383,45 @@ function escapeHtml(s: string): string {
     .replace(/'/g, "&#39;");
 }
 
-function formatYears(a: Affiliation): string {
+function formatYears(a: Affiliation, labels: TalentLabels): string {
   if (a.startYear && a.endYear) return `${a.startYear}–${a.endYear}`;
-  if (a.startYear) return `${a.startYear}–actualidad`;
+  if (a.startYear) return `${a.startYear}–${labels.presentWord}`;
   return "";
 }
 
-function renderIntro(stats: Stats): string {
+function renderIntro(stats: Stats, labels: TalentLabels, homeHref: string): string {
   return `
     <div class="space-y-5">
       <header>
         <h1 class="font-mono text-2xl font-semibold tracking-tight text-zinc-50">
-          Radar de Talento IA
+          ${escapeHtml(labels.introTitle)}
         </h1>
         <p class="mt-2 text-sm leading-relaxed text-zinc-300">
-          Dónde nace, se forma y se concentra el talento que define la IA moderna.
+          ${escapeHtml(labels.introDescription)}
         </p>
       </header>
 
       <p class="text-sm leading-relaxed text-zinc-400">
-        Selecciona un perfil en el rail superior o un marcador en el mapa para ver
-        su trayectoria completa: nacimiento, empresas e instituciones por las que
-        ha pasado, y dónde trabaja hoy.
+        ${escapeHtml(labels.introInstructions)}
       </p>
 
       <div>
-        <p class="font-mono text-[10px] uppercase tracking-[0.2em] text-emerald-400">// Snapshot</p>
+        <p class="font-mono text-[10px] uppercase tracking-[0.2em] text-emerald-400">${escapeHtml(labels.snapshotEyebrow)}</p>
         <p class="mt-1 font-mono text-xs text-zinc-400">
-          ${stats.profiles} perfiles · ${stats.countries} países · ${stats.orgs} instituciones · verificado ${escapeHtml(stats.verified)}
+          ${stats.profiles} ${escapeHtml(labels.unitProfiles)} · ${stats.countries} ${escapeHtml(labels.unitCountries)} · ${stats.orgs} ${escapeHtml(labels.unitOrgs)} · ${escapeHtml(labels.verifiedLower)} ${escapeHtml(stats.verified)}
         </p>
       </div>
 
       <div>
-        <p class="font-mono text-[10px] uppercase tracking-[0.2em] text-emerald-400">// Leyenda</p>
+        <p class="font-mono text-[10px] uppercase tracking-[0.2em] text-emerald-400">${escapeHtml(labels.legendEyebrow)}</p>
         <ul class="mt-2 space-y-2">
           <li class="flex items-center gap-3 text-sm text-zinc-300">
             <span class="inline-block h-2.5 w-2.5 shrink-0 rounded-full ring-2 ring-amber-400" aria-hidden="true"></span>
-            <span><span class="font-medium text-amber-300">Origen</span> · lugar de nacimiento</span>
+            <span><span class="font-medium text-amber-300">${escapeHtml(labels.legendOrigin)}</span> · ${escapeHtml(labels.legendOriginNote)}</span>
           </li>
           <li class="flex items-center gap-3 text-sm text-zinc-300">
             <span class="inline-block h-2.5 w-2.5 shrink-0 rounded-full bg-emerald-400" aria-hidden="true"></span>
-            <span><span class="font-medium text-emerald-300">Actualidad</span> · empleador actual</span>
+            <span><span class="font-medium text-emerald-300">${escapeHtml(labels.legendCurrent)}</span> · ${escapeHtml(labels.legendCurrentNote)}</span>
           </li>
         </ul>
       </div>
@@ -428,17 +431,18 @@ function renderIntro(stats: Stats): string {
           © OpenStreetMap contributors · Tiles © CARTO
         </p>
         <p class="mt-1 font-mono text-[10px]">
-          <a href="/" class="text-emerald-300 underline-offset-4 hover:underline">← Volver al podcast Tokenizados</a>
+          <a href="${escapeHtml(homeHref)}" class="text-emerald-300 underline-offset-4 hover:underline">${escapeHtml(labels.backToPodcast)}</a>
         </p>
       </div>
     </div>`;
 }
 
-function renderDetail(t: Talent): string {
-  const birthLine = t.birth?.city
-    ? `Nacido${t.birth.year ? ` en ${t.birth.year}` : ""} en ${escapeHtml(t.birth.city.name)}, ${escapeHtml(t.birth.city.country)}.`
+function renderDetail(t: Talent, labels: TalentLabels): string {
+  const birthCity = t.birth?.city;
+  const birthLine = birthCity
+    ? `${labels.bornWord}${t.birth?.year ? ` ${labels.inWord} ${t.birth.year}` : ""} ${labels.inWord} ${escapeHtml(birthCity.name)}, ${escapeHtml(birthCity.country)}.`
     : t.birth?.country
-      ? `Nacido${t.birth.year ? ` en ${t.birth.year}` : ""} en ${escapeHtml(t.birth.country)}.`
+      ? `${labels.bornWord}${t.birth?.year ? ` ${labels.inWord} ${t.birth.year}` : ""} ${labels.inWord} ${escapeHtml(t.birth.country)}.`
       : "";
 
   const trajectory = [
@@ -447,7 +451,7 @@ function renderDetail(t: Talent): string {
   ]
     .map((aff) => {
       const isCurrent = "_isCurrent" in aff && aff._isCurrent;
-      const years = formatYears(aff);
+      const years = formatYears(aff, labels);
       const role = aff.role ? ` — ${escapeHtml(aff.role)}` : "";
       const dot = isCurrent
         ? '<span class="mr-2 inline-block h-2 w-2 rounded-full bg-emerald-400"></span>'
@@ -485,30 +489,30 @@ function renderDetail(t: Talent): string {
       </header>
 
       <div>
-        <p class="font-mono text-[10px] uppercase tracking-[0.2em] text-emerald-400">// Actualidad</p>
+        <p class="font-mono text-[10px] uppercase tracking-[0.2em] text-emerald-400">${escapeHtml(labels.currentEyebrow)}</p>
         <p class="mt-1 text-sm text-zinc-200">
           <span class="font-medium">${escapeHtml(t.current.organization)}</span>${t.current.role ? " — " + escapeHtml(t.current.role) : ""}
-          <span class="block font-mono text-xs text-zinc-500">${escapeHtml(t.current.city.name)}${t.current.startYear ? " · desde " + t.current.startYear : ""}</span>
+          <span class="block font-mono text-xs text-zinc-500">${escapeHtml(t.current.city.name)}${t.current.startYear ? " · " + labels.sinceWord + " " + t.current.startYear : ""}</span>
         </p>
       </div>
 
       <div>
-        <p class="font-mono text-[10px] uppercase tracking-[0.2em] text-emerald-400">// Trayectoria</p>
+        <p class="font-mono text-[10px] uppercase tracking-[0.2em] text-emerald-400">${escapeHtml(labels.trajectoryEyebrow)}</p>
         <ol class="mt-2 space-y-2">${trajectory}</ol>
       </div>
 
       <div>
-        <p class="font-mono text-[10px] uppercase tracking-[0.2em] text-emerald-400">// Aporte</p>
+        <p class="font-mono text-[10px] uppercase tracking-[0.2em] text-emerald-400">${escapeHtml(labels.contributionEyebrow)}</p>
         <p class="mt-1 text-sm leading-relaxed text-zinc-300">${escapeHtml(t.contributions)}</p>
         <p class="mt-2 text-xs italic text-zinc-500">${escapeHtml(t.justification)}</p>
       </div>
 
-      ${links ? `<div><p class="font-mono text-[10px] uppercase tracking-[0.2em] text-emerald-400">// Perfiles</p><p class="mt-1 text-sm">${links}</p></div>` : ""}
+      ${links ? `<div><p class="font-mono text-[10px] uppercase tracking-[0.2em] text-emerald-400">${escapeHtml(labels.profilesEyebrow)}</p><p class="mt-1 text-sm">${links}</p></div>` : ""}
 
       <div>
-        <p class="font-mono text-[10px] uppercase tracking-[0.2em] text-emerald-400">// Fuentes</p>
+        <p class="font-mono text-[10px] uppercase tracking-[0.2em] text-emerald-400">${escapeHtml(labels.sourcesEyebrow)}</p>
         <ul class="mt-1 space-y-1 text-xs">${sources}</ul>
-        <p class="mt-3 font-mono text-[10px] uppercase tracking-[0.2em] text-zinc-500">Verificado: ${escapeHtml(t.lastVerified)}</p>
+        <p class="mt-3 font-mono text-[10px] uppercase tracking-[0.2em] text-zinc-500">${escapeHtml(labels.verifiedLabel)}: ${escapeHtml(t.lastVerified)}</p>
       </div>
     </div>`;
 }

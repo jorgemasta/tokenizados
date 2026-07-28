@@ -1,0 +1,25 @@
+---
+import { otherLang, useTranslations, type Lang } from "../i18n/ui";
+
+type Props = {
+  lang: Lang;
+  /** URL de la misma página en el otro idioma. */
+  href: string;
+  class?: string;
+};
+
+const { lang, href, class: className } = Astro.props;
+const t = useTranslations(lang);
+const target = otherLang(lang);
+
+const base =
+  "inline-flex items-center gap-1.5 rounded-full bg-zinc-900/60 px-3 py-1.5 font-mono text-xs uppercase tracking-[0.15em] text-zinc-300 ring-1 ring-white/10 transition-colors hover:bg-emerald-500/10 hover:text-emerald-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400";
+---
+
+<a href={href} hreflang={target} lang={target} class={className ?? base}>
+  <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+    <circle cx="12" cy="12" r="9"></circle>
+    <path d="M3 12h18M12 3c2.5 2.5 2.5 15 0 18M12 3c-2.5 2.5-2.5 15 0 18"></path>
+  </svg>
+  {t("lang.switchTo")}
+</a>

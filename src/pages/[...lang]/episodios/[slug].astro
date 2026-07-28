@@ -1,20 +1,41 @@
 ---
-import { getCollection, render } from "astro:content";
-import Layout from "../../layouts/Layout.astro";
-import SubscribeLinks from "../../components/SubscribeLinks.astro";
-import { findEpisodeByNumber, formatPubDate } from "../../lib/rss";
+import { render } from "astro:content";
+import Layout from "../../../layouts/Layout.astro";
+import SubscribeLinks from "../../../components/SubscribeLinks.astro";
+import LanguageSwitch from "../../../components/LanguageSwitch.astro";
+import { findEpisodeByNumber, formatPubDate } from "../../../lib/rss";
+import { getArticles } from "../../../lib/episodes";
+import {
+  languages,
+  langParam,
+  localePath,
+  localeTag,
+  otherLang,
+  useTranslations,
+  type Lang,
+} from "../../../i18n/ui";
 
 export async function getStaticPaths() {
-  const entries = await getCollection("episodios", ({ data }) => !data.draft);
-  return entries.map((entry) => ({ params: { slug: entry.id }, props: { entry } }));
+  const paths = [];
+  for (const lang of Object.keys(languages) as Lang[]) {
+    const articles = await getArticles(lang);
+    for (const a of articles) {
+      paths.push({
+        params: { lang: langParam(lang), slug: a.slug },
+        props: { entry: a.entry, slug: a.slug, lang },
+      });
+    }
+  }
+  return paths;
 }
 
-const { entry } = Astro.props;
+const { entry, slug, lang } = Astro.props;
+const t = useTranslations(lang);
 const { Content } = await render(entry);
 
 // El feed es la fuente de verdad del audio. Fallar en build evita publicar
 // una página de episodio sin reproductor (p. ej. si el feed no respondió).
-const rssEp = await findEpisodeByNumber(entry.data.episode);
+const rssEp = await findEpisodeByNumber(entry.data.episode, lang);
 if (!rssEp) {
   throw new Error(
     `[episodios] el episodio #${entry.data.episode} (${entry.id}) no aparece en podcast.xml`
@@ -22,7 +43,8 @@ if (!rssEp) {
 }
 
 const pageTitle = `${entry.data.title} — Tokenizados #${entry.data.episode}`;
-const ogImage = `/og/${entry.id}.png`;
+const ogImage = localePath(lang, `/og/${slug}.png`);
+const altPath = localePath(otherLang(lang), `/episodios/${slug}/`);
 const canonicalUrl = new URL(Astro.url.pathname, Astro.site).toString();
 
 const jsonLd = {
@@ -33,6 +55,7 @@ const jsonLd = {
   episodeNumber: entry.data.episode,
   datePublished: rssEp.pubDate.toISOString(),
   description: entry.data.description,
+  inLanguage: lang,
   timeRequired: rssEp.durationSeconds ? `PT${Math.round(rssEp.durationSeconds / 60)}M` : undefined,
   associatedMedia: {
     "@type": "MediaObject",
@@ -42,27 +65,35 @@ const jsonLd = {
   partOfSeries: {
     "@type": "PodcastSeries",
     name: "Tokenizados",
-    url: "https://tokenizadospodcast.com/",
+    url: new URL(localePath(lang), "https://tokenizadospodcast.com").toString(),
   },
 };
 ---
 
-<Layout title={pageTitle} description={entry.data.description} ogImage={ogImage} ogType="article">
+<Layout
+  title={pageTitle}
+  description={entry.data.description}
+  lang={lang}
+  altPath={altPath}
+  ogImage={ogImage}
+  ogType="article"
+>
   <script slot="head" type="application/ld+json" set:html={JSON.stringify(jsonLd)} is:inline />
 
   <main class="mx-auto max-w-3xl px-6 py-16 sm:py-20">
-    <nav class="font-mono text-xs uppercase tracking-[0.2em]">
+    <nav class="flex items-center justify-between gap-4 font-mono text-xs uppercase tracking-[0.2em]">
       <a
-        href="/"
+        href={localePath(lang)}
         class="text-zinc-500 transition-colors hover:text-emerald-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
-        >← Tokenizados</a
+        >{t("article.back")}</a
       >
+      <LanguageSwitch lang={lang} href={altPath} />
     </nav>
 
     <header class="mt-10">
       <div class="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-xs uppercase tracking-[0.15em] text-zinc-500">
-        <span class="text-emerald-400">Episodio #{entry.data.episode}</span>
-        <span>{formatPubDate(rssEp.pubDate)}</span>
+        <span class="text-emerald-400">{t("article.episode")} #{entry.data.episode}</span>
+        <span>{formatPubDate(rssEp.pubDate, localeTag[lang])}</span>
         {rssEp.durationLabel && <span>{rssEp.durationLabel}</span>}
       </div>
       <h1 class="mt-4 font-mono text-3xl font-semibold leading-tight tracking-tight text-zinc-50 sm:text-4xl">
@@ -81,13 +112,13 @@ const jsonLd = {
     />
 
     <div class="mt-8 rounded-2xl bg-zinc-900/40 p-5 ring-1 ring-white/5">
-      <p class="font-mono text-xs uppercase tracking-[0.2em] text-emerald-400">// Escúchalo aquí</p>
+      <p class="font-mono text-xs uppercase tracking-[0.2em] text-emerald-400">{t("article.listenHere")}</p>
       <audio
         controls
         preload="metadata"
         src={rssEp.audioUrl}
         class="mt-3 w-full"
-        aria-label={`Reproducir Tokenizados #${entry.data.episode}: ${entry.data.title}`}
+        aria-label={`${t("home.play")} Tokenizados #${entry.data.episode}: ${entry.data.title}`}
       ></audio>
     </div>
 
@@ -96,20 +127,20 @@ const jsonLd = {
     </article>
 
     <div class="mt-14 rounded-2xl bg-zinc-900/40 p-6 ring-1 ring-white/5">
-      <p class="font-mono text-xs uppercase tracking-[0.2em] text-emerald-400">// Suscríbete</p>
+      <p class="font-mono text-xs uppercase tracking-[0.2em] text-emerald-400">{t("article.subscribeEyebrow")}</p>
       <p class="mt-2 text-sm text-zinc-400">
-        Cada semana, lo que importa en IA — en español y desde Canarias.
+        {t("article.subscribeText")}
       </p>
       <div class="mt-4">
-        <SubscribeLinks variant="compact" />
+        <SubscribeLinks variant="compact" lang={lang} />
       </div>
     </div>
 
     <footer class="mt-16 flex items-center justify-between border-t border-white/5 pt-8">
       <a
-        href="/"
+        href={localePath(lang)}
         class="font-mono text-xs uppercase tracking-[0.2em] text-zinc-500 transition-colors hover:text-emerald-300"
-        >← Todos los episodios</a
+        >{t("article.allEpisodes")}</a
       >
       <p class="font-mono text-xs text-zinc-500">Tokenizados</p>
     </footer>

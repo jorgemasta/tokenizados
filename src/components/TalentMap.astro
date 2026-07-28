@@ -1,5 +1,15 @@
 ---
-import { talents } from "../data/talent";
+import { localizeTalents } from "../data/talent";
+import { getTalentLabels, localePath, useTranslations, type Lang } from "../i18n/ui";
+
+type Props = { lang?: Lang };
+const { lang = "es" } = Astro.props;
+
+const t = useTranslations(lang);
+const talents = localizeTalents(lang);
+const labels = getTalentLabels(lang);
+const homeHref = localePath(lang);
+const talentData = JSON.stringify({ talents, labels, homeHref });
 ---
 
 <section class="relative h-dvh w-screen overflow-hidden">
@@ -7,7 +17,7 @@ import { talents } from "../data/talent";
   <div
     id="talent-map"
     class="h-full w-full"
-    aria-label="Mapa interactivo de talento IA"
+    aria-label={t("talent.mapAria")}
     role="region"
   ></div>
 
@@ -19,7 +29,7 @@ import { talents } from "../data/talent";
         id="talent-list"
         class="talent-rail pointer-events-auto flex max-w-[calc(100vw-1.5rem)] snap-x snap-mandatory gap-2 overflow-x-auto rounded-2xl bg-zinc-950/80 p-2 shadow-2xl ring-1 ring-white/10 backdrop-blur-md sm:max-w-3xl"
         role="list"
-        aria-label="Lista de perfiles de IA"
+        aria-label={t("talent.listAria")}
       >
         {
           talents.map((t) => (
@@ -50,14 +60,14 @@ import { talents } from "../data/talent";
           <span
             class="inline-block h-2 w-2 rounded-full ring-2 ring-amber-400"
             aria-hidden="true"></span>
-          Origen
+          {t("talent.legendOrigin")}
         </span>
         <span class="text-zinc-700">·</span>
         <span class="inline-flex items-center gap-1.5">
           <span
             class="inline-block h-2 w-2 rounded-full bg-emerald-400"
             aria-hidden="true"></span>
-          Actualidad
+          {t("talent.legendCurrent")}
         </span>
       </div>
     </div>
@@ -74,8 +84,8 @@ import { talents } from "../data/talent";
             <button
               id="talent-clear"
               type="button"
-              title="Volver a la vista general"
-              aria-label="Volver a la vista general"
+              title={t("talent.backToOverview")}
+              aria-label={t("talent.backToOverview")}
               class="sidebar-back-btn hidden rounded-md p-1.5 text-zinc-400 transition-colors hover:bg-white/5 hover:text-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
             >
               <svg
@@ -96,23 +106,23 @@ import { talents } from "../data/talent";
               id="sidebar-eyebrow"
               class="font-mono text-[10px] uppercase tracking-[0.2em] text-emerald-400"
             >
-              // Radar
+              {t("talent.radar")}
             </p>
           </div>
           <div class="flex items-center gap-1">
             <button
               id="talent-share"
               type="button"
-              title="Copiar enlace al perfil"
+              title={t("talent.copyLink")}
               class="sidebar-share-btn hidden rounded-md px-2 py-1 font-mono text-[10px] uppercase tracking-[0.15em] text-emerald-300 transition-colors hover:bg-white/5 hover:text-emerald-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
             >
-              Copiar
+              {t("talent.copy")}
             </button>
             <button
               id="sidebar-collapse"
               type="button"
-              title="Ocultar panel"
-              aria-label="Ocultar panel"
+              title={t("talent.hidePanel")}
+              aria-label={t("talent.hidePanel")}
               class="rounded-md p-1.5 text-zinc-400 transition-colors hover:bg-white/5 hover:text-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
             >
               <svg
@@ -144,8 +154,8 @@ import { talents } from "../data/talent";
       <button
         id="sidebar-expand"
         type="button"
-        title="Mostrar panel"
-        aria-label="Mostrar panel"
+        title={t("talent.showPanel")}
+        aria-label={t("talent.showPanel")}
         class="sidebar-expand-btn pointer-events-auto absolute left-4 top-20 hidden items-center justify-center rounded-xl bg-zinc-950/85 p-2 shadow-2xl ring-1 ring-white/10 backdrop-blur-md transition-colors hover:bg-zinc-900/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 sm:top-16"
       >
         <svg
@@ -167,22 +177,29 @@ import { talents } from "../data/talent";
   </div>
 </section>
 
+<script type="application/json" id="talent-data" set:html={talentData}></script>
+
 <script>
   import { initTalentMap } from "../lib/talent-map";
-  import { talents } from "../data/talent";
 
-  initTalentMap({
-    talents,
-    containerId: "talent-map",
-    listId: "talent-list",
-    detailId: "talent-detail",
-    eyebrowId: "sidebar-eyebrow",
-    backBtnId: "talent-clear",
-    shareBtnId: "talent-share",
-    collapseBtnId: "sidebar-collapse",
-    expandBtnId: "sidebar-expand",
-    sidebarId: "talent-sidebar",
-  });
+  const dataEl = document.getElementById("talent-data");
+  if (dataEl?.textContent) {
+    const { talents, labels, homeHref } = JSON.parse(dataEl.textContent);
+    initTalentMap({
+      talents,
+      labels,
+      homeHref,
+      containerId: "talent-map",
+      listId: "talent-list",
+      detailId: "talent-detail",
+      eyebrowId: "sidebar-eyebrow",
+      backBtnId: "talent-clear",
+      shareBtnId: "talent-share",
+      collapseBtnId: "sidebar-collapse",
+      expandBtnId: "sidebar-expand",
+      sidebarId: "talent-sidebar",
+    });
+  }
 </script>
 
 <style is:global>

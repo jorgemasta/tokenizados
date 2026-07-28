@@ -51,7 +51,12 @@ function el(type: string, style: Record<string, unknown>, children?: unknown) {
   return { type, props: { style, children } };
 }
 
-export async function renderOgCard(opts: { number: number; title: string }): Promise<Buffer> {
+export async function renderOgCard(opts: {
+  number: number;
+  title: string;
+  subtitle?: string;
+}): Promise<Buffer> {
+  const subtitle = opts.subtitle ?? "Inteligencia Artificial";
   fontsPromise ??= loadFonts();
   coverPromise ??= loadCoverDataUri();
   const [fonts, cover] = await Promise.all([fontsPromise, coverPromise]);
@@ -141,7 +146,7 @@ export async function renderOgCard(opts: { number: number; title: string }): Pro
                 { fontFamily: "JetBrains Mono", fontWeight: 600, fontSize: 34 },
                 "Tokenizados"
               ),
-              el("div", { fontSize: 24, color: MUTED }, "Noticias de IA desde Canarias"),
+              el("div", { fontSize: 24, color: MUTED }, subtitle),
             ]),
           ]),
           el(

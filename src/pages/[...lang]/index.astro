@@ -1,26 +1,52 @@
 ---
-import { getCollection } from "astro:content";
-import Layout from "../layouts/Layout.astro";
-import SubscribeLinks from "../components/SubscribeLinks.astro";
-import { loadShow } from "../lib/itunes";
-import { loadEpisodes, formatPubDate } from "../lib/rss";
+import Layout from "../../layouts/Layout.astro";
+import SubscribeLinks from "../../components/SubscribeLinks.astro";
+import LanguageSwitch from "../../components/LanguageSwitch.astro";
+import { loadEpisodes, formatPubDate } from "../../lib/rss";
+import { getArticles } from "../../lib/episodes";
+import {
+  languages,
+  langParam,
+  localePath,
+  localeTag,
+  otherLang,
+  useTranslations,
+  type Lang,
+} from "../../i18n/ui";
 
-const show = await loadShow();
-const episodes = await loadEpisodes();
+export async function getStaticPaths() {
+  return (Object.keys(languages) as Lang[]).map((lang) => ({
+    params: { lang: langParam(lang) },
+    props: { lang },
+  }));
+}
 
-// Episodios con artículo propio: enlazamos a /episodios/<slug>/.
-const articles = await getCollection("episodios", ({ data }) => !data.draft);
-const articleSlugByNumber = new Map(articles.map((a) => [a.data.episode, a.id]));
+const { lang } = Astro.props;
+const t = useTranslations(lang);
+
+const episodes = await loadEpisodes(lang);
+
+// Artículos de este idioma: nos dan slug + título traducido por nº de episodio.
+const articles = await getArticles(lang);
+const articleByEpisode = new Map(
+  articles.map((a) => [a.entry.data.episode, { slug: a.slug, title: a.entry.data.title }])
+);
 const articleUrl = (number: number | null) => {
-  const slug = number != null ? articleSlugByNumber.get(number) : undefined;
-  return slug ? `/episodios/${slug}/` : null;
+  const a = number != null ? articleByEpisode.get(number) : undefined;
+  return a ? localePath(lang, `/episodios/${a.slug}/`) : null;
+};
+// En la home preferimos el título del artículo traducido; si no hay artículo,
+// caemos al título (en español) que viene del feed RSS.
+const displayTitle = (number: number | null, fallback: string) => {
+  const a = number != null ? articleByEpisode.get(number) : undefined;
+  return a?.title ?? fallback;
 };
 
 const brand = "Tokenizados";
-const subtitle = "Noticias de IA desde Canarias";
-const fullTitle = show?.collectionName ?? `${brand} — ${subtitle}`;
-const description =
-  "Podcast en español sobre noticias e ideas de inteligencia artificial, grabado desde las Islas Canarias.";
+const subtitle = t("home.subtitle");
+const fullTitle = t("home.metaTitle");
+const description = t("home.description");
+const altPath = localePath(otherLang(lang));
 
 const coverUrl = "/cover.jpg";
 const applePageUrl =
@@ -32,24 +58,26 @@ const previous = episodes.slice(1);
 const year = new Date().getFullYear();
 ---
 
-<Layout title={fullTitle} description={description}>
+<Layout title={fullTitle} description={description} lang={lang} altPath={altPath}>
   <main class="mx-auto max-w-6xl px-6 py-16 sm:py-24">
-    <section class="grid items-center gap-12 md:grid-cols-2 md:gap-16">
+    <div class="flex justify-end">
+      <LanguageSwitch lang={lang} href={altPath} />
+    </div>
+
+    <section class="mt-6 grid items-center gap-12 md:grid-cols-2 md:gap-16">
       <div class="order-2 md:order-1">
         <p class="font-mono text-xs uppercase tracking-[0.2em] text-emerald-400">
-          // Podcast
+          {t("home.podcast")}
         </p>
         <h1 class="mt-3 font-mono text-4xl font-semibold tracking-tight text-zinc-50 sm:text-5xl">
           {brand}
         </h1>
         <p class="mt-4 text-lg text-zinc-300">{subtitle}</p>
         <p class="mt-3 max-w-prose text-sm leading-relaxed text-zinc-400">
-          Conversaciones, novedades y análisis sobre inteligencia artificial,
-          grabadas desde el archipiélago canario. Cada semana, lo que importa
-          en IA — en español.
+          {t("home.heroDescription")}
         </p>
         <div class="mt-8">
-          <SubscribeLinks variant="primary" />
+          <SubscribeLinks variant="primary" lang={lang} />
         </div>
       </div>
 
@@ -57,7 +85,7 @@ const year = new Date().getFullYear();
         <div class="relative mx-auto w-full max-w-[500px]">
           <img
             src={coverUrl}
-            alt={`Carátula del podcast ${brand}`}
+            alt={t("home.coverAlt")}
             width="500"
             height="500"
             loading="eager"
@@ -71,15 +99,15 @@ const year = new Date().getFullYear();
 
     <section class="mt-20 sm:mt-28">
       <p class="font-mono text-xs uppercase tracking-[0.2em] text-emerald-400">
-        // Último episodio
+        {t("home.latestEyebrow")}
       </p>
       <h2 class="mt-2 font-mono text-2xl font-semibold tracking-tight text-zinc-50">
-        Escucha el más reciente
+        {t("home.latestHeading")}
       </h2>
 
       {
         latest ? (
-          <article class="mt-6 rounded-2xl bg-zinc-900/40 p-6 ring-1 ring-white/5 sm:p-8">
+          <article class="group relative mt-6 rounded-2xl bg-zinc-900/40 p-6 ring-1 ring-white/5 transition-colors hover:bg-zinc-900/60 hover:ring-emerald-400/20 focus-within:ring-emerald-400/30 sm:p-8">
             <div class="flex flex-col gap-6 sm:flex-row sm:items-start sm:gap-8">
               <img
                 src={coverUrl}
@@ -94,30 +122,35 @@ const year = new Date().getFullYear();
               <div class="min-w-0 flex-1">
                 <div class="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-xs uppercase tracking-[0.15em] text-zinc-500">
                   {latest.number != null && (
-                    <span class="text-emerald-400">Episodio #{latest.number}</span>
+                    <span class="text-emerald-400">{t("home.episode")} #{latest.number}</span>
                   )}
-                  <span>{formatPubDate(latest.pubDate)}</span>
+                  <span>{formatPubDate(latest.pubDate, localeTag[lang])}</span>
                   {latest.durationLabel && <span>{latest.durationLabel}</span>}
                 </div>
-                <h3 class="mt-3 font-mono text-xl font-semibold leading-snug text-zinc-50">
-                  {latest.title}
+                <h3 class="mt-3 font-mono text-xl font-semibold leading-snug text-zinc-50 transition-colors group-hover:text-emerald-300">
+                  {displayTitle(latest.number, latest.title)}
                 </h3>
                 <p class="mt-3 line-clamp-3 text-sm leading-relaxed text-zinc-400">
                   {latest.descriptionText}
                 </p>
+                {/* El reproductor va por encima de la capa del enlace (z-10)
+                    para que sus controles sigan siendo clicables. */}
                 <audio
                   controls
                   preload="none"
                   src={latest.audioUrl}
-                  class="mt-5 w-full"
-                  aria-label={`Reproducir ${latest.title}`}
+                  class="relative z-10 mt-5 w-full"
+                  aria-label={`${t("home.play")} ${displayTitle(latest.number, latest.title)}`}
                 ></audio>
                 {articleUrl(latest.number) && (
+                  /* "Stretched link": el ::after cubre toda la tarjeta, así que
+                     cualquier punto de la tarjeta lleva al artículo sin anidar
+                     el <audio> dentro del <a> (sería HTML inválido). */
                   <a
                     href={articleUrl(latest.number)}
-                    class="mt-5 inline-flex items-center gap-2 font-mono text-sm text-emerald-300 underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950"
+                    class="mt-5 inline-flex items-center gap-2 font-mono text-sm text-emerald-300 underline-offset-4 after:absolute after:inset-0 after:rounded-2xl after:content-[''] group-hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950"
                   >
-                    Leer el artículo completo →
+                    {t("home.readArticle")}
                   </a>
                 )}
               </div>
@@ -126,7 +159,7 @@ const year = new Date().getFullYear();
         ) : (
           <div class="mt-6 rounded-2xl bg-zinc-900/40 p-8 text-center ring-1 ring-white/5">
             <p class="text-sm text-zinc-400">
-              No se han podido cargar los episodios en este momento.
+              {t("home.loadError")}
             </p>
             <a
               href={applePageUrl}
@@ -134,7 +167,7 @@ const year = new Date().getFullYear();
               rel="noopener noreferrer"
               class="mt-4 inline-flex items-center gap-2 text-sm text-emerald-300 underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950"
             >
-              Escuchar en Apple Podcasts ↗
+              {t("home.listenApple")}
             </a>
           </div>
         )
@@ -144,7 +177,7 @@ const year = new Date().getFullYear();
         previous.length > 0 && (
           <div class="mt-12">
             <p class="font-mono text-xs uppercase tracking-[0.2em] text-emerald-400">
-              // Episodios anteriores
+              {t("home.previousEyebrow")}
             </p>
             <ul class="mt-4 divide-y divide-white/5 rounded-2xl bg-zinc-900/40 ring-1 ring-white/5">
               {previous.map((ep) => (
@@ -155,7 +188,7 @@ const year = new Date().getFullYear();
                         {ep.number != null ? `#${String(ep.number).padStart(2, "0")}` : "—"}
                       </span>
                       <span class="min-w-0 flex-1 truncate text-sm text-zinc-200 group-open:text-zinc-50">
-                        {ep.title}
+                        {displayTitle(ep.number, ep.title)}
                       </span>
                       <span class="hidden font-mono text-xs text-zinc-500 sm:inline">
                         {ep.durationLabel}
@@ -173,26 +206,33 @@ const year = new Date().getFullYear();
                         />
                       </svg>
                     </summary>
-                    <div class="px-5 pb-5 pt-1">
+                    {/* `group/card` (nombrado) para no chocar con el `group`
+                        del <details>, que ya controla el giro del chevron. */}
+                    <div class="group/card relative px-5 pb-5 pt-1 transition-colors hover:bg-white/[0.02] focus-within:bg-white/[0.02]">
                       <p class="font-mono text-xs uppercase tracking-[0.15em] text-zinc-500">
-                        {formatPubDate(ep.pubDate)}
+                        {formatPubDate(ep.pubDate, localeTag[lang])}
                       </p>
                       <p class="mt-3 line-clamp-4 text-sm leading-relaxed text-zinc-400">
                         {ep.descriptionText}
                       </p>
+                      {/* Por encima de la capa del enlace, para que los
+                          controles del reproductor sigan siendo clicables. */}
                       <audio
                         controls
                         preload="none"
                         src={ep.audioUrl}
-                        class="mt-4 w-full"
-                        aria-label={`Reproducir ${ep.title}`}
+                        class="relative z-10 mt-4 w-full"
+                        aria-label={`${t("home.play")} ${displayTitle(ep.number, ep.title)}`}
                       ></audio>
                       {articleUrl(ep.number) && (
+                        /* "Stretched link": el ::after cubre todo el panel
+                           desplegado, así que pinchar en cualquier punto (menos
+                           el reproductor) abre el artículo. */
                         <a
                           href={articleUrl(ep.number)}
-                          class="mt-4 inline-flex items-center gap-2 font-mono text-xs text-emerald-300 underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950"
+                          class="mt-4 inline-flex items-center gap-2 font-mono text-xs text-emerald-300 underline-offset-4 after:absolute after:inset-0 after:content-[''] group-hover/card:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950"
                         >
-                          Leer el artículo completo →
+                          {t("home.readArticle")}
                         </a>
                       )}
                     </div>
@@ -205,28 +245,20 @@ const year = new Date().getFullYear();
       }
 
       <div class="mt-10 flex justify-center">
-        <SubscribeLinks variant="compact" />
+        <SubscribeLinks variant="compact" lang={lang} />
       </div>
     </section>
 
     <section class="mt-20 sm:mt-28">
       <p class="font-mono text-xs uppercase tracking-[0.2em] text-emerald-400">
-        // Sobre el podcast
+        {t("home.aboutEyebrow")}
       </p>
       <h2 class="mt-2 font-mono text-2xl font-semibold tracking-tight text-zinc-50">
-        Qué es Tokenizados
+        {t("home.aboutHeading")}
       </h2>
       <div class="mt-6 max-w-prose space-y-4 text-zinc-300">
-        <p>
-          Tokenizados es un podcast en español sobre inteligencia artificial,
-          producido desde las Islas Canarias. Cada episodio recoge las noticias,
-          herramientas y debates más relevantes de la semana en IA, con una
-          mirada práctica y sin humo.
-        </p>
-        <p>
-          Si trabajas en producto, ingeniería o diseño y quieres mantenerte al
-          día sin tener que leer cien hilos al día, este es tu sitio.
-        </p>
+        <p>{t("home.aboutP1")}</p>
+        <p>{t("home.aboutP2")}</p>
       </div>
     </section>
 
@@ -234,9 +266,9 @@ const year = new Date().getFullYear();
       class="mt-24 flex flex-col items-center justify-between gap-6 border-t border-white/5 pt-8 sm:flex-row sm:gap-4"
     >
       <p class="font-mono text-xs text-zinc-500">
-        © {year} Tokenizados · Hecho con amor y gofio desde Canarias
+        © {year} {t("home.footerSuffix")}
       </p>
-      <SubscribeLinks variant="footer" />
+      <SubscribeLinks variant="footer" lang={lang} />
     </footer>
   </main>
 </Layout>
